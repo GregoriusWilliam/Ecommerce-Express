@@ -1,0 +1,5 @@
+{
+  "extends": "./.quasar/tsconfig.json",
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", ".quasar"]
+}

@@ -1,0 +1,48 @@
+# version: '3.9'
+
+networks:
+  express-network:
+    driver: bridge
+
+volumes:
+  pgsql_data:
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: express-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER}
+    ports:
+      - 5433:5432  
+    volumes:
+      - pgsql_data:/var/lib/postgresql/data
+    networks:
+      - express-network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: express-app
+    container_name: express-app
+    restart: unless-stopped
+    ports:
+      - 3001:3000  
+    depends_on:
+      - db
+    environment:
+      PORT: 3000
+      DB_HOST: express-db
+      DB_PORT: 5432  # ← tetap 5432, ini port di dalam container
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    networks:
+      - express-network
