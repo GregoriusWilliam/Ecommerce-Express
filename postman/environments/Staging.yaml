@@ -1,0 +1,34 @@
+name: Staging
+values:
+  - key: base_url
+    value: 'https://staging.onero-ecommerce.com/api'
+    enabled: true
+    type: default
+  - key: token
+    value: ''
+    enabled: true
+    type: default
+  - key: product_uuid
+    value: 'isi-uuid-produk-disini'
+    enabled: true
+    type: default
+  - key: category_uuid
+    value: 'isi-uuid-kategori-disini'
+    enabled: true
+    type: default
+  - key: cart_uuid
+    value: 'isi-uuid-cart-disini'
+    enabled: true
+    type: default
+  - key: order_uuid
+    value: 'isi-uuid-order-disini'
+    enabled: true
+    type: default
+  - key: user_uuid
+    value: 'isi-uuid-user-disini'
+    enabled: true
+    type: default
+  - key: image_uuid
+    value: 'isi-uuid-image-disini'
+    enabled: true
+    type: default

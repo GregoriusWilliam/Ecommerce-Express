@@ -8,7 +8,7 @@ const authMiddleware = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_KEY)
-    req.user_uuid = decoded.id
+    req.user = { id: decoded.id }
     next()
   } catch (error) {
     return res.status(401).json({ message: 'Unauthorized' })

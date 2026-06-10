@@ -1,5 +1,22 @@
+const { z } = require('zod')
 const User = require('../../models/User/UserModel')
 const Role = require('../../models/User/RoleModel')
+
+const createUserSchema = z.object({
+  userName: z.string().min(1, 'Name is required'),
+  userEmail: z.string().min(1, 'Email is required').email('Invalid email format'),
+  userPassword: z.string().min(6, 'Password must be at least 6 characters'),
+  passwordConfirmation: z.string().min(1, 'Password confirmation is required'),
+  userPhonenumber: z
+    .string()
+    .min(1, 'Phone number is required')
+    .regex(/^\d+$/, 'Phone number must contain digits only')
+    .min(9, 'Phone number must be at least 9 digits')
+    .max(15, 'Phone number must not exceed 15 digits')
+}).refine((data) => data.userPassword === data.passwordConfirmation, {
+  message: 'Password confirmation does not match',
+  path: ['passwordConfirmation']
+})
 
 const getUsers = async (req, res) => {
   try {
@@ -28,17 +45,17 @@ const getUserByUuid = async (req, res) => {
 
 const createUser = async (req, res) => {
   try {
-    const { userName, userEmail, userPassword, passwordConfirmation, userPhonenumber } = req.body
+    const result = createUserSchema.safeParse(req.body)
 
-    const errors = {}
-    if (!userName) errors.userName = 'Name is required'
-    if (!userEmail) errors.userEmail = 'Email is required'
-    if (!userPassword) errors.userPassword = 'Password is required'
-    if (!passwordConfirmation) errors.passwordConfirmation = 'Password confirmation is required'
-    if (userPassword !== passwordConfirmation) errors.passwordConfirmation = 'Password confirmation does not match'
-    if (!userPhonenumber) errors.userPhonenumber = 'Phone number is required'
+    if (!result.success) {
+      const errors = {}
+      result.error.issues.forEach((err) => {
+        errors[err.path[0]] = err.message
+      })
+      return res.status(400).json({ messages: errors })
+    }
 
-    if (Object.keys(errors).length > 0) return res.status(400).json({ messages: errors })
+    const { userName, userEmail, userPassword, userPhonenumber } = result.data
 
     const role = await Role.getDetailCodeData('A')
     if (!role) return res.status(404).json({ message: 'Role not found' })

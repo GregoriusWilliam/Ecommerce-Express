@@ -28,6 +28,11 @@ const Cart = sequelize.define('Cart', {
     type: DataTypes.INTEGER,
     allowNull: false,
   },
+  cart_attributes: {
+    type: DataTypes.JSONB,
+    allowNull: true,
+    defaultValue: null,
+  },
 }, {
   tableName: 'carts',
   timestamps: true,
@@ -39,7 +44,7 @@ Cart.belongsTo(Product, { foreignKey: 'product_id', as: 'Product' })
 Cart.getCartData = async (userId) => {
   return await Cart.findAll({
     where: { user_id: userId },
-    include: ['Product'] 
+    include: [{ model: Product, as: 'Product' }]
   })
 }
 
@@ -50,13 +55,19 @@ Cart.convertCartData = (data) => {
     title: item.Product?.product_title,
     price: item.Product?.product_price,
     quantity: parseInt(item.qty, 10),
-    stock: parseInt(item.Product?.product_quantity, 10)
+    stock: parseInt(item.Product?.product_quantity, 10),
+    attributes: item.cart_attributes || null
   }))
 }
 
-Cart.insertData = async (userId, productId, quantity) => {
-  const existingCart = await Cart.findOne({
+Cart.insertData = async (userId, productId, quantity, attributes = null) => {
+  const existingItems = await Cart.findAll({
     where: { user_id: userId, product_id: productId }
+  })
+
+  const attrsStr = JSON.stringify(attributes)
+  const existingCart = existingItems.find(item => {
+    return JSON.stringify(item.cart_attributes) === attrsStr
   })
 
   if (existingCart) {
@@ -66,7 +77,8 @@ Cart.insertData = async (userId, productId, quantity) => {
     return await Cart.create({
       user_id: userId,
       product_id: productId,
-      qty: quantity
+      qty: quantity,
+      cart_attributes: attributes
     })
   }
 }
@@ -74,6 +86,11 @@ Cart.insertData = async (userId, productId, quantity) => {
 Cart.deleteData = async (id) => {
   return await Cart.destroy({ where: { cart_id: id } })
 }
+
+Cart.getDetailUuidData = async (uuid) => {
+  return await Cart.findOne({ where: { cart_uuid: uuid } })
+}
+
 Cart.getCartWithStock = async (uuid) => {
     return await Cart.findOne({
         where: { cart_uuid: uuid },

@@ -39,8 +39,8 @@ export default defineConfig((ctx) => {
         node: 'node20',
       },
       env: {
-        API: ctx.dev ? 'http://localhost:3000' : 'https://api.example.com',
-        SESSION_PREFIX: 'project-training_',
+        API: process.env.API || (ctx.dev ? 'http://localhost:3000' : 'https://api.example.com'),
+        SESSION_PREFIX: process.env.SESSION_PREFIX || 'project-training_',
       },
 
       vueRouterMode: 'history', // available values: 'hash', 'history'

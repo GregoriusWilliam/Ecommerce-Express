@@ -10,8 +10,9 @@ const uploadDir = path.join(__dirname, '../../../uploads/product/')
 
 const getProducts = async (req, res) => {
   try {
-    const { page = 1, rowsPerPage = 10, sortBy = 'createdAt', descending = 'false', search = '' } = req.query
-    
+    const { page = 1, rowsPerPage = 10, sortBy = 'createdAt', descending = 'false', search = '', filter = '' } = req.query
+    const searchTerm = search || filter
+
     const sortDirection = descending === 'true' ? 'DESC' : 'ASC'
 
     const rawData = await Product.getAdminPaginationData(
@@ -19,7 +20,7 @@ const getProducts = async (req, res) => {
       parseInt(rowsPerPage),
       sortBy,
       sortDirection,
-      search
+      searchTerm
     )
 
     const data = {
@@ -60,6 +61,17 @@ const insertProduct = async (req, res) => {
 
     const price = parseFloat(String(req.body.price).replace(/[^0-9.]/g, ''))
     const quantity = parseInt(String(req.body.quantity).replace(/[^0-9]/g, ''), 10)
+
+    let attributes = null
+    if (req.body.attributes) {
+      try {
+        attributes = typeof req.body.attributes === 'string'
+          ? JSON.parse(req.body.attributes)
+          : req.body.attributes
+      } catch (e) {
+        attributes = null
+      }
+    }
 
     const errors = {}
     if (!title) errors.title = 'Title is required'
@@ -107,7 +119,8 @@ const insertProduct = async (req, res) => {
         product_description: description,
         product_price: price,
         product_quantity: quantity,
-        product_show: isShow
+        product_show: isShow,
+        product_attributes: attributes,
       }, { transaction: t })
 
       let maxOrder = 0
@@ -153,6 +166,17 @@ const updateProduct = async (req, res) => {
     const price = parseFloat(String(req.body.price).replace(/[^0-9.]/g, ''))
     const quantity = parseInt(String(req.body.quantity).replace(/[^0-9]/g, ''), 10)
 
+    let attributes = null
+    if (req.body.attributes) {
+      try {
+        attributes = typeof req.body.attributes === 'string'
+          ? JSON.parse(req.body.attributes)
+          : req.body.attributes
+      } catch (e) {
+        attributes = null
+      }
+    }
+
     const errors = {}
     if (!title) errors.title = 'Title is required'
     if (!description) errors.description = 'Description is required'
@@ -178,7 +202,8 @@ const updateProduct = async (req, res) => {
       categoryData.product_category_id,
       price,
       quantity,
-      isShow
+      isShow,
+      attributes
     )
 
     return res.status(200).json({ message: 'Product updated successfully' })

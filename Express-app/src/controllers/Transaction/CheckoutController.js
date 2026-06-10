@@ -1,7 +1,7 @@
-const path = require('path');
-const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
-const sequelize = require('../../config/database'); 
+const crypto = require('crypto');
+const midtransClient = require('midtrans-client');
+const sequelize = require('../../config/database');
 
 const User = require('../../models/User/UserModel');
 const Address = require('../../models/User/AddressModel');
@@ -10,168 +10,267 @@ const Order = require('../../models/Transaction/OrderModel');
 const OrderDetail = require('../../models/Transaction/OrderDetailModel');
 const PaymentVerification = require('../../models/Transaction/PaymentVerificationModel');
 const Product = require('../../models/Product/ProductModel');
+const { generateAndSendInvoice } = require('../Notification/MailController');
 
-const uploadDir = path.join(__dirname, '../../../uploads/payment/');
+// Helper: map Midtrans status to order status
+const mapMidtransStatus = (transactionStatus, fraudStatus) => {
+    if (transactionStatus === 'capture') {
+        return fraudStatus === 'accept' ? 'paid' : 'pending';
+    }
+    if (transactionStatus === 'settlement') return 'paid';
+    if (['cancel', 'deny', 'expire'].includes(transactionStatus)) return 'cancelled';
+    if (transactionStatus === 'pending') return 'pending';
+    if (['refund', 'chargeback'].includes(transactionStatus)) return 'refunded';
+    return 'unknown';
+};
 
+// --- CHECKOUT PROCESS (Protected — requires auth) ---
 const processCheckout = async (req, res) => {
-    let newFileName = '';
-    
     try {
-        // --- 1. VALIDASI USER ---
         const uuidFromToken = req.user_uuid || req.user?.id || req.user?.uuid;
         const userData = await User.getDetailUuidData(uuidFromToken);
-        
+
         if (!userData) {
             return res.status(404).json({ message: 'User not found' });
         }
 
         const { province, city, district, addressDetail, totalAmount } = req.body;
-        
-        // --- 2. SET UP VALIDATION FORMAT SEPERTI PHP ---
-        let validationFlag = false;
-        let errorMessages = {};
 
-        if (!province) { validationFlag = true; errorMessages.province = 'Province is required'; }
-        if (!city) { validationFlag = true; errorMessages.city = 'City is required'; }
-        if (!district) { validationFlag = true; errorMessages.district = 'District is required'; }
-        if (!addressDetail) { validationFlag = true; errorMessages.addressDetail = 'Address detail is required'; }
-        if (!totalAmount) { validationFlag = true; errorMessages.totalAmount = 'Total amount is required'; }
+        const errorMessages = {};
+        if (!province) errorMessages.province = 'Province is required';
+        if (!city) errorMessages.city = 'City is required';
+        if (!district) errorMessages.district = 'District is required';
+        if (!addressDetail) errorMessages.addressDetail = 'Address detail is required';
+        if (!totalAmount) errorMessages.totalAmount = 'Total amount is required';
 
-        // --- 3. PROSES UPLOAD FILE ---
-        if (!fs.existsSync(uploadDir)) {
-            fs.mkdirSync(uploadDir, { recursive: true });
-        }
-
-        const paymentFile = req.files && req.files.length > 0 ? req.files[0] : null;
-
-        if (paymentFile) {
-            // Mimic move() di PHP dengan menulis buffer ke disk
-            const ext = path.extname(paymentFile.originalname) || '.jpg';
-            newFileName = `${uuidv4()}${ext}`;
-            const filePath = path.join(uploadDir, newFileName);
-            fs.writeFileSync(filePath, paymentFile.buffer); 
-        } else {
-            validationFlag = true;
-            if (!errorMessages.paymentProof) {
-                errorMessages.paymentProof = 'Payment proof image is required';
-            }
-        }
-
-        // --- 4. RETURN ERROR JIKA VALIDASI GAGAL ---
-        if (validationFlag) {
-            if (newFileName) {
-                const filePath = path.join(uploadDir, newFileName);
-                if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-            }
-            // Kirim pesan error yang formatnya dikenali Vue frontend kamu
+        if (Object.keys(errorMessages).length > 0) {
             return res.status(400).json({ messages: errorMessages });
         }
 
-        // --- 5. CEK DATA KERANJANG ---
         const cartData = await Cart.getCartData(userData.user_id);
         if (!cartData || cartData.length === 0) {
-            if (newFileName) {
-                const filePath = path.join(uploadDir, newFileName);
-                if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-            }
             return res.status(404).json({ message: 'Cart is empty' });
         }
 
-        // --- 6. DATABASE TRANSACTION (Sama seperti $db->transBegin()) ---
-        // Catatan: Jika ada 'throw new Error' di blok ini, Sequelize otomatis Rollback.
-        await sequelize.transaction(async (t) => {
+        let orderUuid = '';
+        let orderId = 0;
 
-            // Insert Address
+        await sequelize.transaction(async (t) => {
             const addressInsert = await Address.create({
                 address_uuid: uuidv4(),
                 user_id: userData.user_id,
-                province: province,
-                city: city,
-                district: district,
+                province, city, district,
                 address_detail: addressDetail
             }, { transaction: t });
-            
-            const addressId = addressInsert.address_id; // Sama seperti getInsertID()
 
-            // Insert Order
+            orderUuid = uuidv4();
+
             const orderInsert = await Order.create({
-                order_uuid: uuidv4(),
+                order_uuid: orderUuid,
                 user_id: userData.user_id,
-                address_id: addressId,
+                address_id: addressInsert.address_id,
                 total_amount: parseInt(totalAmount),
                 order_status: 'pending'
             }, { transaction: t });
-            
-            const orderId = orderInsert.order_id; // Sama seperti getInsertID()
 
-            const insertDetailData = [];
-            
-            // Loop data keranjang
-            for (const item of cartData) {
-                // cartData sudah di-join dengan product (dari fungsi getCartData)
-                const cartRecord = item;
-                const productRecord = item.Product; 
+            orderId = orderInsert.order_id;
 
-                if (!cartRecord) {
-                    throw new Error('Cart data not found');
-                }
+            const productIds = cartData.map(item => item.product_id);
+            const cartIds = cartData.map(item => item.cart_id);
 
-                if (parseInt(productRecord.product_quantity) < parseInt(cartRecord.qty)) {
-                    throw new Error(`Stock product '${productRecord.product_title}' is not enough`);
-                }
+            const lockedProducts = await Product.findAll({
+                where: { product_id: productIds },
+                lock: t.LOCK.UPDATE,
+                transaction: t
+            });
 
-                insertDetailData.push({
-                    order_detail_uuid: uuidv4(),
-                    order_id: orderId,
-                    product_id: cartRecord.product_id,
-                    qty: cartRecord.qty,
-                    unit_price: productRecord.product_price
-                });
+            const productMap = {};
+            lockedProducts.forEach(p => { productMap[p.product_id] = p; });
 
-                // Reduce Stock
-                await Product.decrement('product_quantity', {
-                    by: cartRecord.qty,
-                    where: { product_id: cartRecord.product_id },
-                    transaction: t
-                });
+            const lowStock = cartData.find(item => {
+                const locked = productMap[item.product_id];
+                return !locked || parseInt(locked.product_quantity) < parseInt(item.qty);
+            });
 
-                // Clear cart item
-                await Cart.destroy({
-                    where: { cart_id: cartRecord.cart_id },
-                    transaction: t
-                });
+            if (lowStock) {
+                const locked = productMap[lowStock.product_id];
+                throw new Error(
+                    `Stock for product '${locked?.product_title || 'unknown'}' is not enough (available: ${locked?.product_quantity || 0})`
+                );
             }
 
-            // Insert Batch Detail
+            const insertDetailData = cartData.map(item => {
+                const locked = productMap[item.product_id];
+                return {
+                    order_detail_uuid: uuidv4(),
+                    order_id: orderId,
+                    product_id: item.product_id,
+                    qty: item.qty,
+                    unit_price: locked.product_price,
+                    order_detail_attributes: item.cart_attributes || null
+                };
+            });
+
             await OrderDetail.bulkCreate(insertDetailData, { transaction: t });
 
-            // Insert Payment
+            // Update stok produk secara aman (1 query, pakai replacements)
+            const stockCases = cartData.map((item, idx) =>
+                `WHEN product_id = :id${idx} THEN product_quantity - :qty${idx}`
+            ).join(' ');
+            const replacements = {};
+            cartData.forEach((item, idx) => {
+                replacements[`id${idx}`] = item.product_id;
+                replacements[`qty${idx}`] = item.qty;
+            });
+            replacements.productIds = cartData.map(item => item.product_id);
+
+            await sequelize.query(
+                `UPDATE products SET product_quantity = CASE ${stockCases} END WHERE product_id IN (:productIds)`,
+                { replacements, transaction: t }
+            );
+
+            await Cart.destroy({ where: { cart_id: cartIds }, transaction: t });
+
             await PaymentVerification.create({
                 verification_uuid: uuidv4(),
                 order_id: orderId,
-                payment_proof: newFileName,
+                payment_proof: '',
                 payment_status: 'pending'
             }, { transaction: t });
+        });
 
-        }); // $db->transCommit() otomatis terjadi di sini jika tidak ada error
+        // MIDTRANS SNAP
+        const snap = new midtransClient.Snap({
+            isProduction: process.env.MIDTRANS_IS_PRODUCTION === 'true',
+            serverKey: process.env.MIDTRANS_SERVER_KEY,
+            clientKey: process.env.MIDTRANS_CLIENT_KEY
+        });
+
+        const parameter = {
+            transaction_details: {
+                order_id: orderUuid,
+                gross_amount: parseInt(totalAmount)
+            },
+            customer_details: {
+                first_name: userData.user_name || 'Customer',
+                email: userData.user_email,
+                phone: userData.user_phonenumber
+            },
+            item_details: cartData.map(item => {
+                const price = Math.round(item.Product?.product_price || 0);
+                const qty = parseInt(item.qty) || 1;
+                return {
+                    id: String(item.product_id),
+                    price,
+                    quantity: qty,
+                    name: (item.Product?.product_title || 'Product').substring(0, 50),
+                    category: item.Product?.category?.product_category_name || ''
+                };
+            })
+        };
+
+        console.log('Midtrans parameter:', JSON.stringify(parameter, null, 2));
+
+        let snapToken;
+        try {
+            const snapResponse = await snap.createTransaction(parameter);
+            snapToken = snapResponse.token;
+            console.log(`Midtrans Snap token generated for order ${orderUuid}`);
+        } catch (midtransError) {
+            console.error('Midtrans API Error:', midtransError.message);
+            return res.status(201).json({
+                message: 'Order created but payment gateway unavailable. Please try again later.',
+                orderId: orderUuid,
+                snapToken: null
+            });
+        }
+
+        // Email TIDAK dikirim di sini — dikirim di webhook saat status jadi 'paid'
 
         return res.status(201).json({
-            message: 'Checkout successfully completed'
+            message: 'Checkout successfully completed',
+            snapToken,
+            orderId: orderUuid
         });
 
     } catch (error) {
-        // $db->transRollback() otomatis terjadi oleh Sequelize. 
-        // Kita cukup hapus file gambarnya.
-        if (newFileName) {
-            const filePath = path.join(uploadDir, newFileName);
-            if (fs.existsSync(filePath)) {
-                fs.unlinkSync(filePath);
-            }
-        }
-        
-        console.error("Checkout Error:", error);
+        console.error('Checkout Error:', error.message);
         return res.status(500).json({ message: error.message });
     }
 };
 
-module.exports = { processCheckout };
+// --- MIDTRANS WEBHOOK (PUBLIC — tanpa auth) ---
+const paymentNotification = async (req, res) => {
+    try {
+        console.log('Webhook masuk:', req.body);
+        const { order_id, transaction_status, fraud_status, signature_key, status_code, gross_amount } = req.body;
+
+        if (!order_id || !signature_key) {
+            console.warn('Payload tidak valid:', req.body);
+            return res.status(400).json({ message: 'Invalid notification payload' });
+        }
+
+        // 1. SIGNATURE VERIFICATION
+        const serverKey = process.env.MIDTRANS_SERVER_KEY;
+        const signatureString = `${order_id}${status_code}${gross_amount}${serverKey}`;
+        const expectedSignature = crypto.createHash('sha512').update(signatureString).digest('hex');
+
+        if (signature_key !== expectedSignature) {
+            console.error('Webhook: Invalid signature from', req.ip);
+            return res.status(403).json({ message: 'Invalid signature' });
+        }
+
+        // 2. CARI ORDER
+        const order = await Order.findOne({
+            where: { order_uuid: order_id },
+            include: [
+                { model: PaymentVerification, as: 'Payment', required: false },
+                { model: User, as: 'User', required: false }
+            ]
+        });
+
+        if (!order) {
+            console.warn(`Webhook: Order ${order_id} not found`);
+            return res.status(404).json({ message: 'Order not found' });
+        }
+
+        // 3. MAP STATUS
+        const newStatus = mapMidtransStatus(transaction_status, fraud_status);
+        console.log('Status Midtrans:', transaction_status, '| Fraud:', fraud_status, '| Status baru:', newStatus);
+
+        // 4. UPDATE ORDER (idempotent)
+        if (order.order_status !== newStatus) {
+            const updateResult = await Order.updateStatusByUuid(order_id, newStatus);
+            console.log(`Webhook: Order ${order_id} status changed to ${newStatus}, updateResult:`, updateResult);
+
+            // 5. KIRIM INVOICE hanya saat status jadi 'paid'
+            if (newStatus === 'paid' && order.User) {
+                await generateAndSendInvoice({
+                    order_uuid: order.order_uuid,
+                    total_amount: order.total_amount
+                }, order.User);
+            }
+        } else {
+            console.log(`Webhook: Order ${order_id} status sudah ${newStatus}, tidak diupdate.`);
+        }
+
+        // 6. UPDATE PAYMENT VERIFICATION
+        if (order.Payment) {
+            const paymentStatus = newStatus === 'paid' ? 'paid' : newStatus === 'cancelled' ? 'failed' : 'pending';
+            const paymentUpdate = await PaymentVerification.update(
+                { payment_status: paymentStatus },
+                { where: { order_id: order.order_id } }
+            );
+            console.log('PaymentVerification update:', paymentUpdate);
+        }
+
+        // 7. RESPON 200
+        return res.status(200).json({ message: 'OK' });
+
+    } catch (error) {
+        console.error('Webhook Error:', error.message, error);
+        return res.status(500).json({ message: 'Webhook processing failed' });
+    }
+};
+
+module.exports = { processCheckout, paymentNotification };

@@ -21,7 +21,8 @@ const PaymentVerification = sequelize.define('PaymentVerification', {
   },
   payment_proof: {
     type: DataTypes.STRING,
-    allowNull: false,
+    allowNull: true,
+    defaultValue: '',
   },
   payment_status: {
     type: DataTypes.STRING,

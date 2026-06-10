@@ -22,7 +22,7 @@ const getCart = async (req, res) => {
 
 const insertCart = async (req, res) => {
     try {
-        const { product_uuid, qty } = req.body;
+        const { product_uuid, qty, attributes } = req.body;
 
         if (!product_uuid || !qty) {
             return res.status(400).json({ 
@@ -46,10 +46,20 @@ const insertCart = async (req, res) => {
             return res.status(401).json({ message: 'User tidak ditemukan' });
         }
 
+        let parsedAttributes = null;
+        if (attributes) {
+            try {
+                parsedAttributes = typeof attributes === 'string' ? JSON.parse(attributes) : attributes;
+            } catch {
+                parsedAttributes = null;
+            }
+        }
+
         await Cart.insertData(
             userData.user_id,
             productData.product_id,
-            parseInt(qty)
+            parseInt(qty),
+            parsedAttributes
         );
 
         return res.status(201).json({

@@ -1,0 +1,1556 @@
+{
+  "info": {
+    "_postman_id": "c0llect10n-onero-ecommerce-2026",
+    "name": "Onero E-Commerce API",
+    "description": "# Onero E-Commerce API\n\nKoleksi API lengkap untuk sistem e-commerce Onero.\n\n## Cara Penggunaan\n1. Import salah satu environment file (Local / Staging / Production).\n2. Pilih environment yang sesuai di pojok kanan atas Postman.\n3. Jalankan **POST /login** terlebih dahulu — token JWT akan otomatis tersimpan ke variable `{{token}}`.\n4. Semua request yang memerlukan autentikasi sudah menggunakan `{{token}}` secara otomatis.\n\n## Autentikasi\nSemua endpoint (kecuali Register, Login, dan Load Product Image) membutuhkan header:\n```\nAuthorization: Bearer {{token}}\n```\n\n## Role\n- `A` = Admin\n- `M` = Member (Customer)\n\n## Base URL\nGunakan variable `{{base_url}}` dari environment yang dipilih.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "description": "Endpoint untuk autentikasi pengguna: registrasi dan login. Tidak membutuhkan token.",
+      "item": [
+        {
+          "name": "Register (Daftar Akun Baru)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "userName", "value": "Budi Santoso", "type": "text", "description": "Wajib. Nama lengkap pengguna." },
+                { "key": "userEmail", "value": "budi@example.com", "type": "text", "description": "Wajib. Format email valid." },
+                { "key": "userPassword", "value": "password123", "type": "text", "description": "Wajib. Minimal 6 karakter." },
+                { "key": "passwordConfirmation", "value": "password123", "type": "text", "description": "Wajib. Harus sama dengan userPassword." },
+                { "key": "userPhonenumber", "value": "081234567890", "type": "text", "description": "Wajib. Hanya angka, 9-15 digit." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": ["{{base_url}}"],
+              "path": ["register"]
+            },
+            "description": "**Mendaftarkan pengguna baru sebagai Member (role `M`).**\n\n**Field Wajib:**\n- `userName` — Nama lengkap\n- `userEmail` — Email valid & belum terdaftar\n- `userPassword` — Minimal 6 karakter\n- `passwordConfirmation` — Harus sama dengan `userPassword`\n- `userPhonenumber` — Hanya angka, 9–15 digit\n\n**Error yang mungkin terjadi:**\n- `400` — Validasi gagal (field kosong, format email salah, password tidak cocok)\n- `404` — Role Member tidak ditemukan di database\n- `500` — Server error"
+          },
+          "response": [
+            {
+              "name": "201 - Register Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "userName", "value": "Budi Santoso", "type": "text" },
+                    { "key": "userEmail", "value": "budi@example.com", "type": "text" },
+                    { "key": "userPassword", "value": "password123", "type": "text" },
+                    { "key": "passwordConfirmation", "value": "password123", "type": "text" },
+                    { "key": "userPhonenumber", "value": "081234567890", "type": "text" }
+                  ]
+                },
+                "url": { "raw": "{{base_url}}/register", "host": ["{{base_url}}"], "path": ["register"] }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Registration successful! You can now login.\"\n}"
+            },
+            {
+              "name": "400 - Validasi Gagal",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": { "mode": "formdata", "formdata": [] },
+                "url": { "raw": "{{base_url}}/register", "host": ["{{base_url}}"], "path": ["register"] }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"messages\": {\n    \"userName\": \"Name is required\",\n    \"userEmail\": \"Invalid email format\",\n    \"userPassword\": \"Password must be at least 6 characters\",\n    \"passwordConfirmation\": \"Password confirmation does not match\",\n    \"userPhonenumber\": \"Phone number is required\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Otomatis simpan token ke environment variable setelah login berhasil",
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.token) {",
+                  "        pm.environment.set('token', jsonData.data.token);",
+                  "        console.log('Token berhasil disimpan ke environment variable: token');",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "email", "value": "admin@example.com", "type": "text", "description": "Wajib. Email terdaftar." },
+                { "key": "password", "value": "password123", "type": "text", "description": "Wajib. Password akun." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": ["{{base_url}}"],
+              "path": ["login"]
+            },
+            "description": "**Login dan mendapatkan JWT token.**\n\n⭐ **Token otomatis tersimpan ke variable `{{token}}` melalui test script.**\n\n**Field Wajib:**\n- `email` — Email terdaftar\n- `password` — Password akun\n\n**Response Sukses:**\nMengembalikan token JWT dan `role_code` (`A` = Admin, `M` = Member).\n\n**Error yang mungkin terjadi:**\n- `400` — Email atau password salah / field kosong\n- `500` — Server error"
+          },
+          "response": [
+            {
+              "name": "200 - Login Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "email", "value": "admin@example.com", "type": "text" },
+                    { "key": "password", "value": "password123", "type": "text" }
+                  ]
+                },
+                "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Login successful\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"data\": {\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"role_code\": \"A\"\n  }\n}"
+            },
+            {
+              "name": "400 - Email atau Password Salah",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "email", "value": "salah@example.com", "type": "text" },
+                    { "key": "password", "value": "salah", "type": "text" }
+                  ]
+                },
+                "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"messages\": {\n    \"password\": \"Email or password not found\"\n  }\n}"
+            },
+            {
+              "name": "401 - Token Tidak Valid (Protected Route)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{base_url}}/user", "host": ["{{base_url}}"], "path": ["user"] }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Unauthorized\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "👥 Users (Admin)",
+      "description": "Manajemen user oleh Admin. Semua endpoint membutuhkan token JWT dengan role Admin (`A`).",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": ["{{base_url}}"],
+              "path": ["user"]
+            },
+            "description": "**Mengambil daftar semua user (Admin only).**\n\n**Header Wajib:** `Authorization: Bearer {{token}}`\n\n**Error yang mungkin terjadi:**\n- `401` — Token tidak valid atau tidak disertakan\n- `500` — Server error"
+          },
+          "response": [
+            {
+              "name": "200 - Daftar User",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }],
+                "url": { "raw": "{{base_url}}/user", "host": ["{{base_url}}"], "path": ["user"] }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    {\n      \"uuid\": \"550e8400-e29b-41d4-a716-446655440000\",\n      \"name\": \"Budi Santoso\",\n      \"email\": \"budi@example.com\",\n      \"role_code\": \"M\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get User Detail (for Update)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user/detail-update/{{user_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["user", "detail-update", "{{user_uuid}}"]
+            },
+            "description": "**Mengambil detail user berdasarkan UUID untuk kebutuhan form update.**\n\n**Path Parameter Wajib:**\n- `:uuid` — UUID user (gunakan variable `{{user_uuid}}`)\n\n**Error yang mungkin terjadi:**\n- `404` — User tidak ditemukan\n- `401` — Tidak terautentikasi"
+          },
+          "response": [
+            {
+              "name": "200 - Detail User",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }],
+                "url": { "raw": "{{base_url}}/user/detail-update/{{user_uuid}}", "host": ["{{base_url}}"], "path": ["user", "detail-update", "{{user_uuid}}"] }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": {\n    \"email\": \"budi@example.com\",\n    \"name\": \"Budi Santoso\",\n    \"role_id\": 2\n  }\n}"
+            },
+            {
+              "name": "404 - User Tidak Ditemukan",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }],
+                "url": { "raw": "{{base_url}}/user/detail-update/uuid-tidak-ada", "host": ["{{base_url}}"], "path": ["user", "detail-update", "uuid-tidak-ada"] }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"User Data Not Found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create User (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "userName", "value": "Admin Baru", "type": "text", "description": "Wajib. Nama lengkap." },
+                { "key": "userEmail", "value": "adminbaru@example.com", "type": "text", "description": "Wajib. Email unik." },
+                { "key": "userPassword", "value": "password123", "type": "text", "description": "Wajib. Min 6 karakter." },
+                { "key": "passwordConfirmation", "value": "password123", "type": "text", "description": "Wajib. Harus sama." },
+                { "key": "userPhonenumber", "value": "081234567891", "type": "text", "description": "Wajib. 9-15 digit angka." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/user/insert",
+              "host": ["{{base_url}}"],
+              "path": ["user", "insert"]
+            },
+            "description": "**Membuat user baru dengan role Admin (`A`) oleh Admin yang sudah login.**\n\n**Field Wajib:**\n- `userName`, `userEmail`, `userPassword`, `passwordConfirmation`, `userPhonenumber`\n\n**Error yang mungkin terjadi:**\n- `400` — Validasi gagal\n- `404` — Role Admin tidak ditemukan di database\n- `401` — Tidak terautentikasi"
+          },
+          "response": [
+            {
+              "name": "201 - User Berhasil Dibuat",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/user/insert" } },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"User created successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"Budi Santoso Updated\",\n  \"userEmail\": \"budi.updated@example.com\",\n  \"roleId\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/user/update/{{user_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["user", "update", "{{user_uuid}}"]
+            },
+            "description": "**Mengupdate data user berdasarkan UUID.**\n\n**Path Parameter Wajib:** `:uuid` — UUID user\n\n**Field Wajib:**\n- `userName` — Nama baru\n- `userEmail` — Email baru\n\n**Field Opsional:**\n- `roleId` — ID role (1=Admin, 2=Member)\n\n**Error yang mungkin terjadi:**\n- `400` — Validasi gagal\n- `404` — User tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "200 - Update Berhasil",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/user/update/{{user_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"User updated successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user/delete/{{user_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["user", "delete", "{{user_uuid}}"]
+            },
+            "description": "**Menghapus user berdasarkan UUID.**\n\n⚠️ **Aksi ini tidak dapat dibatalkan.**\n\n**Path Parameter Wajib:** `:uuid` — UUID user\n\n**Error yang mungkin terjadi:**\n- `404` — User tidak ditemukan\n- `401` — Tidak terautentikasi"
+          },
+          "response": [
+            {
+              "name": "200 - Delete Berhasil",
+              "originalRequest": { "method": "DELETE", "header": [], "url": { "raw": "{{base_url}}/user/delete/{{user_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"User deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📂 Product Categories (Admin)",
+      "description": "Manajemen kategori produk. Semua endpoint membutuhkan token JWT.",
+      "item": [
+        {
+          "name": "Get Categories (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product-category?page=1&rowsPerPage=10&search=",
+              "host": ["{{base_url}}"],
+              "path": ["product-category"],
+              "query": [
+                { "key": "page", "value": "1", "description": "Nomor halaman (default: 1)" },
+                { "key": "rowsPerPage", "value": "10", "description": "Jumlah data per halaman (default: 10)" },
+                { "key": "search", "value": "", "description": "Kata kunci pencarian nama kategori" }
+              ]
+            },
+            "description": "**Mengambil daftar kategori produk dengan pagination dan pencarian.**\n\n**Query Parameter Opsional:**\n- `page` — Halaman (default: 1)\n- `rowsPerPage` — Data per halaman (default: 10)\n- `search` — Filter berdasarkan nama kategori\n\n**Error yang mungkin terjadi:**\n- `401` — Tidak terautentikasi\n- `500` — Server error"
+          },
+          "response": [
+            {
+              "name": "200 - Daftar Kategori",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product-category?page=1&rowsPerPage=10" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"totalData\": 5,\n  \"data\": [\n    {\n      \"uuid\": \"category-uuid-1\",\n      \"name\": \"Elektronik\",\n      \"show\": true,\n      \"order\": 1\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Categories for Select/Dropdown",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product-category/select",
+              "host": ["{{base_url}}"],
+              "path": ["product-category", "select"]
+            },
+            "description": "**Mengambil semua kategori untuk dropdown/select input di form produk.**\n\nTidak ada pagination. Mengembalikan semua kategori aktif."
+          },
+          "response": [
+            {
+              "name": "200 - Data Select Kategori",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product-category/select" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    { \"value\": \"category-uuid-1\", \"label\": \"Elektronik\" },\n    { \"value\": \"category-uuid-2\", \"label\": \"Fashion\" }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Categories for Sortable",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product-category/sortable-data",
+              "host": ["{{base_url}}"],
+              "path": ["product-category", "sortable-data"]
+            },
+            "description": "**Mengambil semua kategori dalam format yang dibutuhkan komponen drag-and-drop sort.**"
+          },
+          "response": [
+            {
+              "name": "200 - Data Sortable",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product-category/sortable-data" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    { \"id\": \"category-uuid-1\", \"name\": \"Elektronik\", \"order\": 0 },\n    { \"id\": \"category-uuid-2\", \"name\": \"Fashion\", \"order\": 1 }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Category Detail (for Update)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product-category/detail-update/{{category_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product-category", "detail-update", "{{category_uuid}}"]
+            },
+            "description": "**Mengambil detail kategori berdasarkan UUID untuk mengisi form update.**\n\n**Error yang mungkin terjadi:**\n- `404` — Kategori tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "200 - Detail Kategori",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product-category/detail-update/{{category_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": {\n    \"uuid\": \"category-uuid-1\",\n    \"title\": \"Elektronik\",\n    \"show\": true\n  }\n}"
+            },
+            {
+              "name": "404 - Kategori Tidak Ditemukan",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product-category/detail-update/uuid-salah" } },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product category not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Insert Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Perabot Rumah", "type": "text", "description": "Wajib. Nama kategori." },
+                { "key": "show", "value": "true", "type": "text", "description": "Opsional. true/false. Tampilkan ke customer." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/product-category/insert",
+              "host": ["{{base_url}}"],
+              "path": ["product-category", "insert"]
+            },
+            "description": "**Menambahkan kategori produk baru.**\n\n**Field Wajib:**\n- `title` — Nama kategori\n\n**Field Opsional:**\n- `show` — `true`/`false` (default false)\n\nUrutan otomatis ditambahkan di akhir.\n\n**Error yang mungkin terjadi:**\n- `400` — Title kosong"
+          },
+          "response": [
+            {
+              "name": "201 - Kategori Berhasil Ditambah",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/product-category/insert" } },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Data inserted successfully\"\n}"
+            },
+            {
+              "name": "400 - Validasi Gagal",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/product-category/insert" } },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"messages\": {\n    \"title\": \"Title is required\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Elektronik & Gadget\",\n  \"show\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/product-category/update/{{category_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product-category", "update", "{{category_uuid}}"]
+            },
+            "description": "**Mengupdate kategori berdasarkan UUID.**\n\n**Field Wajib:** `title`\n**Field Opsional:** `show`"
+          },
+          "response": [
+            {
+              "name": "200 - Update Berhasil",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/product-category/update/{{category_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product category updated successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product-category/delete/{{category_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product-category", "delete", "{{category_uuid}}"]
+            },
+            "description": "**Menghapus kategori berdasarkan UUID.**\n\n⚠️ Pastikan tidak ada produk yang masih menggunakan kategori ini."
+          },
+          "response": [
+            {
+              "name": "200 - Delete Berhasil",
+              "originalRequest": { "method": "DELETE", "header": [], "url": { "raw": "{{base_url}}/product-category/delete/{{category_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product category deleted successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Category Sort Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"[{\\\"id\\\":\\\"category-uuid-1\\\"},{\\\"id\\\":\\\"category-uuid-2\\\"},{\\\"id\\\":\\\"category-uuid-3\\\"}]\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/product-category/update-sortable",
+              "host": ["{{base_url}}"],
+              "path": ["product-category", "update-sortable"]
+            },
+            "description": "**Mengupdate urutan tampil kategori setelah drag-and-drop.**\n\n**Field Wajib:**\n- `data` — JSON string berisi array objek `{id: uuid}` sesuai urutan baru.\n\nContoh nilai `data`: `\"[{\\\"id\\\":\\\"uuid-1\\\"},{\\\"id\\\":\\\"uuid-2\\\"}]\"`"
+          },
+          "response": [
+            {
+              "name": "200 - Sort Order Diperbarui",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/product-category/update-sortable" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product category order updated successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🛍️ Products",
+      "description": "Manajemen dan tampilan produk. Endpoint Admin untuk CRUD, endpoint Customer untuk browsing.",
+      "item": [
+        {
+          "name": "Get Products - Admin (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product?page=1&rowsPerPage=10&sortBy=createdAt&descending=false&search=",
+              "host": ["{{base_url}}"],
+              "path": ["product"],
+              "query": [
+                { "key": "page", "value": "1", "description": "Nomor halaman (default: 1)" },
+                { "key": "rowsPerPage", "value": "10", "description": "Data per halaman (default: 10)" },
+                { "key": "sortBy", "value": "createdAt", "description": "Field untuk sorting (default: createdAt)" },
+                { "key": "descending", "value": "false", "description": "true/false — urutan menurun (default: false)" },
+                { "key": "search", "value": "", "description": "Kata kunci pencarian nama produk" }
+              ]
+            },
+            "description": "**Mengambil daftar semua produk dengan pagination untuk halaman admin.**\n\n**Query Parameter Opsional:**\n- `page`, `rowsPerPage`, `sortBy`, `descending`, `search`"
+          },
+          "response": [
+            {
+              "name": "200 - Daftar Produk Admin",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product?page=1&rowsPerPage=10" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"totalData\": 25,\n  \"data\": [\n    {\n      \"uuid\": \"product-uuid-1\",\n      \"title\": \"Laptop Gaming ASUS\",\n      \"price\": 15000000,\n      \"quantity\": 10,\n      \"category\": \"Elektronik\",\n      \"show\": true\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Products - Customer (Browsing)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/customer",
+              "host": ["{{base_url}}"],
+              "path": ["product", "customer"]
+            },
+            "description": "**Mengambil daftar produk yang ditampilkan ke customer (`show = true`).**\n\nDigunakan oleh halaman browsing produk customer."
+          },
+          "response": [
+            {
+              "name": "200 - Produk untuk Customer",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product/customer" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    {\n      \"uuid\": \"product-uuid-1\",\n      \"title\": \"Laptop Gaming ASUS\",\n      \"price\": 15000000,\n      \"category\": \"Elektronik\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Product Detail (for Update)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/detail-update/{{product_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "detail-update", "{{product_uuid}}"]
+            },
+            "description": "**Mengambil detail produk berdasarkan UUID untuk mengisi form update.**\n\n**Error yang mungkin terjadi:**\n- `404` — Produk tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "200 - Detail Produk",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product/detail-update/{{product_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": {\n    \"uuid\": \"product-uuid-1\",\n    \"title\": \"Laptop Gaming ASUS\",\n    \"description\": \"Laptop gaming dengan prosesor terbaru\",\n    \"price\": 15000000,\n    \"quantity\": 10,\n    \"category_uuid\": \"category-uuid-1\",\n    \"show\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Product Purchase Detail (Customer)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/purchase-detail/{{product_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "purchase-detail", "{{product_uuid}}"]
+            },
+            "description": "**Mengambil detail produk untuk halaman detail produk customer (termasuk gambar, stok, dll).**"
+          },
+          "response": [
+            {
+              "name": "200 - Detail Produk Customer",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product/purchase-detail/{{product_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": {\n    \"uuid\": \"product-uuid-1\",\n    \"title\": \"Laptop Gaming ASUS\",\n    \"description\": \"Laptop gaming dengan prosesor terbaru\",\n    \"price\": 15000000,\n    \"quantity\": 10\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Insert Product (with Images)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Laptop Gaming ASUS ROG", "type": "text", "description": "Wajib. Nama produk." },
+                { "key": "description", "value": "Laptop gaming dengan RTX 4060, RAM 16GB, SSD 512GB.", "type": "text", "description": "Wajib. Deskripsi produk." },
+                { "key": "category", "value": "{{category_uuid}}", "type": "text", "description": "Wajib. UUID kategori produk." },
+                { "key": "price", "value": "15000000", "type": "text", "description": "Wajib. Harga dalam angka (Rupiah)." },
+                { "key": "quantity", "value": "10", "type": "text", "description": "Wajib. Stok awal produk." },
+                { "key": "show", "value": "true", "type": "text", "description": "Opsional. true/false — tampil ke customer." },
+                { "key": "image", "value": "", "type": "file", "description": "Wajib. Minimal 1 file gambar (JPG/PNG). Bisa multiple." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/product/insert",
+              "host": ["{{base_url}}"],
+              "path": ["product", "insert"]
+            },
+            "description": "**Menambahkan produk baru beserta gambar secara bersamaan.**\n\nRequest menggunakan `multipart/form-data`.\n\n**Field Wajib:**\n- `title` — Nama produk\n- `description` — Deskripsi produk\n- `category` — UUID kategori (ambil dari endpoint `/product-category/select`)\n- `price` — Harga (angka, dalam Rupiah)\n- `quantity` — Jumlah stok\n- `image` (file) — Minimal 1 gambar\n\n**Field Opsional:**\n- `show` — `true`/`false`\n\n**Proses:** Upload gambar + insert produk + insert gambar dilakukan dalam satu database transaction.\n\n**Error yang mungkin terjadi:**\n- `400` — Field wajib kosong, kategori tidak ditemukan, gambar tidak diupload\n- `500` — Gagal menyimpan file"
+          },
+          "response": [
+            {
+              "name": "201 - Produk Berhasil Ditambah",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/product/insert" } },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product inserted successfully\"\n}"
+            },
+            {
+              "name": "400 - Validasi Gagal",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/product/insert" } },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"messages\": {\n    \"title\": \"Title is required\",\n    \"description\": \"Description is required\",\n    \"category\": \"Category is required\",\n    \"price\": \"Price is required\",\n    \"quantity\": \"Quantity is required\",\n    \"image\": \"Image is required\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Laptop Gaming ASUS ROG Updated", "type": "text", "description": "Wajib." },
+                { "key": "description", "value": "Deskripsi diperbarui.", "type": "text", "description": "Wajib." },
+                { "key": "category", "value": "{{category_uuid}}", "type": "text", "description": "Wajib. UUID kategori." },
+                { "key": "price", "value": "14500000", "type": "text", "description": "Wajib." },
+                { "key": "quantity", "value": "8", "type": "text", "description": "Wajib." },
+                { "key": "show", "value": "true", "type": "text", "description": "Opsional." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/product/update/{{product_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "update", "{{product_uuid}}"]
+            },
+            "description": "**Mengupdate data produk. Gambar produk dikelola terpisah melalui endpoint Product Images.**\n\n**Path Parameter Wajib:** `:uuid` — UUID produk"
+          },
+          "response": [
+            {
+              "name": "200 - Produk Berhasil Diupdate",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/product/update/{{product_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product updated successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/delete/{{product_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "delete", "{{product_uuid}}"]
+            },
+            "description": "**Menghapus produk beserta semua gambarnya berdasarkan UUID.**\n\n⚠️ Aksi ini tidak dapat dibatalkan."
+          },
+          "response": [
+            {
+              "name": "200 - Produk Berhasil Dihapus",
+              "originalRequest": { "method": "DELETE", "header": [], "url": { "raw": "{{base_url}}/product/delete/{{product_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🖼️ Product Images",
+      "description": "Manajemen gambar produk. UUID produk dibutuhkan untuk sebagian besar endpoint.",
+      "item": [
+        {
+          "name": "Load Product Image (Public - No Auth)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/product/image/load-image/{{image_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "load-image", "{{image_uuid}}"]
+            },
+            "description": "**Mengambil file gambar produk secara langsung (binary response).**\n\n⭐ **Endpoint publik — tidak membutuhkan token.**\n\nDigunakan sebagai `src` pada tag `<img>` di frontend.\n\n**Response:** File gambar (Content-Type: image/jpeg atau image/png)\n\n**Error yang mungkin terjadi:**\n- `404` — Gambar tidak ditemukan di database atau file fisik tidak ada"
+          },
+          "response": [
+            {
+              "name": "200 - File Gambar (Binary)",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product/image/load-image/{{image_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [{ "key": "Content-Type", "value": "image/jpeg" }],
+              "body": "[Binary image data]"
+            }
+          ]
+        },
+        {
+          "name": "Get Product Images - Admin (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/image/{{product_uuid}}?page=1&rowsPerPage=10",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "{{product_uuid}}"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "rowsPerPage", "value": "10" }
+              ]
+            },
+            "description": "**Mengambil daftar gambar milik suatu produk dengan pagination.**\n\n**Path Parameter Wajib:** `:uuid` — UUID produk"
+          },
+          "response": [
+            {
+              "name": "200 - Daftar Gambar Produk",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product/image/{{product_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"totalData\": 3,\n  \"data\": [\n    {\n      \"uuid\": \"image-uuid-1\",\n      \"filename\": \"uuid-filename.jpg\",\n      \"order\": 1,\n      \"show\": true\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Product Images - Customer",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/image/customer/{{product_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "customer", "{{product_uuid}}"]
+            },
+            "description": "**Mengambil gambar produk yang ditampilkan ke customer (show = true), diurutkan berdasarkan order.**"
+          },
+          "response": [
+            {
+              "name": "200 - Gambar untuk Customer",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product/image/customer/{{product_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    { \"uuid\": \"image-uuid-1\", \"order\": 0 },\n    { \"uuid\": \"image-uuid-2\", \"order\": 1 }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Product Images for Sortable",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/image/sortable-data/{{product_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "sortable-data", "{{product_uuid}}"]
+            },
+            "description": "**Mengambil gambar produk dalam format untuk komponen drag-and-drop sort.**"
+          },
+          "response": [
+            {
+              "name": "200 - Data Sortable",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product/image/sortable-data/{{product_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    { \"id\": \"image-uuid-1\", \"order\": 0 },\n    { \"id\": \"image-uuid-2\", \"order\": 1 }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Product Image Detail (for Update)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/image/detail-update/{{image_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "detail-update", "{{image_uuid}}"]
+            },
+            "description": "**Mengambil detail satu gambar berdasarkan UUID untuk form update.**"
+          },
+          "response": [
+            {
+              "name": "200 - Detail Gambar",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/product/image/detail-update/{{image_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": {\n    \"uuid\": \"image-uuid-1\",\n    \"filename\": \"uuid-filename.jpg\",\n    \"show\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Insert Product Images (Multiple)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "image[]", "value": "", "type": "file", "description": "Wajib. Satu atau lebih file gambar." },
+                { "key": "show", "value": "true", "type": "text", "description": "Opsional." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/product/image/insert/{{product_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "insert", "{{product_uuid}}"]
+            },
+            "description": "**Menambahkan satu atau lebih gambar ke produk yang sudah ada.**\n\n**Path Parameter Wajib:** `:uuid` — UUID produk\n\n**Field Wajib:**\n- `image[]` (file) — Minimal 1 file gambar\n\n**Error yang mungkin terjadi:**\n- `400` — Tidak ada file yang diupload\n- `404` — Produk tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "201 - Gambar Berhasil Ditambah",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/product/image/insert/{{product_uuid}}" } },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product images inserted successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Product Image",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "image", "value": "", "type": "file", "description": "Opsional. Ganti file gambar. Jika tidak diisi, hanya status show yang diupdate." },
+                { "key": "show", "value": "true", "type": "text", "description": "Opsional. true/false." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/product/image/update/{{image_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "update", "{{image_uuid}}"]
+            },
+            "description": "**Mengupdate gambar produk — ganti file atau ubah status show.**\n\nMethod `POST` (bukan PUT) karena menggunakan multipart/form-data.\n\n**Path Parameter Wajib:** `:uuid` — UUID gambar\n\n**Field Opsional:**\n- `image` (file) — Jika diisi, file lama akan dihapus dan diganti yang baru\n- `show` — `true`/`false`"
+          },
+          "response": [
+            {
+              "name": "200 - Gambar Berhasil Diupdate",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/product/image/update/{{image_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product updated successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Product Image",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/product/image/delete/{{image_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "delete", "{{image_uuid}}"]
+            },
+            "description": "**Menghapus gambar produk dari database dan file fisik dari server.**\n\n⚠️ File gambar akan dihapus permanen dari disk."
+          },
+          "response": [
+            {
+              "name": "200 - Gambar Berhasil Dihapus",
+              "originalRequest": { "method": "DELETE", "header": [], "url": { "raw": "{{base_url}}/product/image/delete/{{image_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product deleted successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Image Sort Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"[{\\\"id\\\":\\\"image-uuid-1\\\"},{\\\"id\\\":\\\"image-uuid-2\\\"}]\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/product/image/update-sortable",
+              "host": ["{{base_url}}"],
+              "path": ["product", "image", "update-sortable"]
+            },
+            "description": "**Mengupdate urutan tampil gambar produk setelah drag-and-drop.**\n\n**Field Wajib:**\n- `data` — JSON string array `[{id: uuid}, ...]` sesuai urutan baru"
+          },
+          "response": [
+            {
+              "name": "200 - Sort Order Diperbarui",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/product/image/update-sortable" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product image order updated successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🛒 Cart",
+      "description": "Manajemen keranjang belanja customer. Token wajib disertakan.",
+      "item": [
+        {
+          "name": "Get Cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cart",
+              "host": ["{{base_url}}"],
+              "path": ["cart"]
+            },
+            "description": "**Mengambil isi keranjang belanja milik user yang sedang login.**\n\nData keranjang di-join dengan informasi produk (nama, harga, stok).\n\n**Error yang mungkin terjadi:**\n- `401` — User tidak ditemukan / token tidak valid"
+          },
+          "response": [
+            {
+              "name": "200 - Isi Keranjang",
+              "originalRequest": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": { "raw": "{{base_url}}/cart" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    {\n      \"uuid\": \"cart-uuid-1\",\n      \"product_uuid\": \"product-uuid-1\",\n      \"product_title\": \"Laptop Gaming ASUS ROG\",\n      \"product_price\": 15000000,\n      \"qty\": 2,\n      \"stock\": 10\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "product_uuid", "value": "{{product_uuid}}", "type": "text", "description": "Wajib. UUID produk." },
+                { "key": "qty", "value": "1", "type": "text", "description": "Wajib. Jumlah yang dibeli. Tidak boleh melebihi stok." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/cart/insert",
+              "host": ["{{base_url}}"],
+              "path": ["cart", "insert"]
+            },
+            "description": "**Menambahkan produk ke keranjang belanja.**\n\n**Field Wajib:**\n- `product_uuid` — UUID produk\n- `qty` — Jumlah (tidak boleh melebihi stok tersedia)\n\n**Error yang mungkin terjadi:**\n- `400` — Qty melebihi stok, field kosong\n- `404` — Produk tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "201 - Produk Ditambahkan ke Keranjang",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/cart/insert" } },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Product added to cart successfully\"\n}"
+            },
+            {
+              "name": "400 - Qty Melebihi Stok",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/cart/insert" } },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"messages\": {\n    \"qty\": \"Quantity exceeds available stock\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Cart Item Quantity",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qty\": 3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/cart/update-qty/{{cart_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["cart", "update-qty", "{{cart_uuid}}"]
+            },
+            "description": "**Mengubah jumlah (qty) item di keranjang.**\n\n**Path Parameter Wajib:** `:uuid` — UUID item cart\n\n**Field Wajib:**\n- `qty` — Jumlah baru (minimum 1, auto-set ke 1 jika < 1; tidak boleh melebihi stok)\n\n**Error yang mungkin terjadi:**\n- `400` — Qty melebihi stok (response: `\"5 stock left\"`)\n- `404` — Item cart tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "200 - Qty Berhasil Diubah",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/cart/update-qty/{{cart_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Quantity berhasil diubah\"\n}"
+            },
+            {
+              "name": "400 - Qty Melebihi Stok",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/cart/update-qty/{{cart_uuid}}" } },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"5 stock left\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove Item from Cart",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cart/delete/{{cart_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["cart", "delete", "{{cart_uuid}}"]
+            },
+            "description": "**Menghapus satu item dari keranjang belanja berdasarkan UUID item cart.**\n\n**Error yang mungkin terjadi:**\n- `404` — Item tidak ditemukan di keranjang"
+          },
+          "response": [
+            {
+              "name": "200 - Item Dihapus dari Keranjang",
+              "originalRequest": { "method": "DELETE", "header": [], "url": { "raw": "{{base_url}}/cart/delete/{{cart_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Cart deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "👤 Profile",
+      "description": "Endpoint untuk melihat dan mengupdate profil user yang sedang login.",
+      "item": [
+        {
+          "name": "Get Profile Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile/detail-update",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "detail-update"]
+            },
+            "description": "**Mengambil data profil user yang sedang login untuk mengisi form update.**\n\nID user diambil otomatis dari JWT token.\n\n**Error yang mungkin terjadi:**\n- `404` — Profil tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "200 - Data Profil",
+              "originalRequest": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": { "raw": "{{base_url}}/profile/detail-update" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": {\n    \"email\": \"budi@example.com\",\n    \"name\": \"Budi Santoso\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi.baru@example.com\",\n  \"name\": \"Budi Santoso Updated\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/profile/update",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "update"]
+            },
+            "description": "**Mengupdate email dan nama user yang sedang login.**\n\n**Field Wajib:**\n- `email` — Email baru (harus unik jika berbeda dari email saat ini)\n- `name` — Nama baru\n\n**Error yang mungkin terjadi:**\n- `400` — Validasi gagal atau email sudah digunakan user lain"
+          },
+          "response": [
+            {
+              "name": "200 - Profil Berhasil Diupdate",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/profile/update" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Update successful\"\n}"
+            },
+            {
+              "name": "400 - Email Sudah Digunakan",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/profile/update" } },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"messages\": {\n    \"email\": \"Email already in use\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"password123\",\n  \"password\": \"newpassword456\",\n  \"passwordConfirmation\": \"newpassword456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/profile/change-password",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "change-password"]
+            },
+            "description": "**Mengganti password user yang sedang login.**\n\n**Field Wajib:**\n- `oldPassword` — Password lama (untuk verifikasi)\n- `password` — Password baru\n- `passwordConfirmation` — Konfirmasi password baru (harus sama)\n\n**Error yang mungkin terjadi:**\n- `400` — Password lama salah, konfirmasi tidak cocok, field kosong"
+          },
+          "response": [
+            {
+              "name": "200 - Password Berhasil Diganti",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/profile/change-password" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Password changed successfully\"\n}"
+            },
+            {
+              "name": "400 - Password Lama Salah",
+              "originalRequest": { "method": "PUT", "header": [], "url": { "raw": "{{base_url}}/profile/change-password" } },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"messages\": {\n    \"oldPassword\": \"Old password is incorrect\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "💳 Checkout",
+      "description": "Proses checkout — mengubah isi keranjang menjadi order. Membutuhkan token dan data alamat + bukti pembayaran.",
+      "item": [
+        {
+          "name": "Process Checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "province", "value": "Jawa Barat", "type": "text", "description": "Wajib. Provinsi pengiriman." },
+                { "key": "city", "value": "Bandung", "type": "text", "description": "Wajib. Kota pengiriman." },
+                { "key": "district", "value": "Cicendo", "type": "text", "description": "Wajib. Kecamatan pengiriman." },
+                { "key": "addressDetail", "value": "Jl. Merdeka No. 10, RT 01/RW 02", "type": "text", "description": "Wajib. Alamat lengkap." },
+                { "key": "totalAmount", "value": "30000000", "type": "text", "description": "Wajib. Total harga dalam Rupiah (harus sesuai total keranjang)." },
+                { "key": "paymentProof", "value": "", "type": "file", "description": "Wajib. Foto bukti transfer/pembayaran (JPG/PNG)." }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/checkout/process",
+              "host": ["{{base_url}}"],
+              "path": ["checkout", "process"]
+            },
+            "description": "**Memproses checkout — membuat order dari isi keranjang user yang sedang login.**\n\n**Proses yang terjadi (dalam satu database transaction):**\n1. Validasi user dan data form\n2. Simpan alamat pengiriman baru\n3. Buat record Order dengan status `pending`\n4. Loop setiap item keranjang:\n   - Cek stok produk mencukupi\n   - Insert Order Detail\n   - Kurangi stok produk\n   - Hapus item dari keranjang\n5. Simpan bukti pembayaran\n\n**Field Wajib:**\n- `province` — Provinsi\n- `city` — Kota\n- `district` — Kecamatan\n- `addressDetail` — Alamat detail\n- `totalAmount` — Total harga (angka)\n- `paymentProof` (file) — Bukti pembayaran\n\n**Error yang mungkin terjadi:**\n- `400` — Field wajib kosong, bukti bayar tidak diupload\n- `404` — User tidak ditemukan, keranjang kosong\n- `422` / `500` — Stok produk tidak mencukupi (contoh pesan: `\"Stock product 'Laptop Gaming ASUS ROG' is not enough\"`)"
+          },
+          "response": [
+            {
+              "name": "201 - Checkout Berhasil",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/checkout/process" } },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Checkout successful\"\n}"
+            },
+            {
+              "name": "400 - Validasi Gagal",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/checkout/process" } },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"messages\": {\n    \"province\": \"Province is required\",\n    \"city\": \"City is required\",\n    \"district\": \"District is required\",\n    \"addressDetail\": \"Address detail is required\",\n    \"totalAmount\": \"Total amount is required\",\n    \"paymentProof\": \"Payment proof image is required\"\n  }\n}"
+            },
+            {
+              "name": "404 - Keranjang Kosong",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/checkout/process" } },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Cart is empty\"\n}"
+            },
+            {
+              "name": "500 - Stok Tidak Mencukupi",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/checkout/process" } },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Stock product 'Laptop Gaming ASUS ROG' is not enough\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📦 Orders",
+      "description": "Endpoint riwayat order untuk customer dan manajemen order untuk admin.",
+      "item": [
+        {
+          "name": "Get Order History (Customer)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/order/history",
+              "host": ["{{base_url}}"],
+              "path": ["order", "history"]
+            },
+            "description": "**Mengambil riwayat order milik customer yang sedang login.**\n\nHanya menampilkan order milik user berdasarkan token JWT.\n\n**Error yang mungkin terjadi:**\n- `404` — User tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "200 - Riwayat Order",
+              "originalRequest": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": { "raw": "{{base_url}}/order/history" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    {\n      \"uuid\": \"order-uuid-1\",\n      \"total_amount\": 30000000,\n      \"order_status\": \"pending\",\n      \"created_at\": \"2026-04-05T10:00:00.000Z\",\n      \"items\": [\n        {\n          \"product_title\": \"Laptop Gaming ASUS ROG\",\n          \"qty\": 2,\n          \"unit_price\": 15000000\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get All Orders - Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/order/admin",
+              "host": ["{{base_url}}"],
+              "path": ["order", "admin"]
+            },
+            "description": "**Mengambil semua order dari semua user (Admin only).**\n\nDigunakan untuk halaman manajemen order admin.\n\n**Error yang mungkin terjadi:**\n- `401` — Tidak terautentikasi"
+          },
+          "response": [
+            {
+              "name": "200 - Semua Order",
+              "originalRequest": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": { "raw": "{{base_url}}/order/admin" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": [\n    {\n      \"uuid\": \"order-uuid-1\",\n      \"customer_name\": \"Budi Santoso\",\n      \"customer_email\": \"budi@example.com\",\n      \"total_amount\": 30000000,\n      \"order_status\": \"pending\",\n      \"created_at\": \"2026-04-05T10:00:00.000Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Order Status (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "id", "value": "{{order_uuid}}", "type": "text", "description": "Wajib. UUID order yang akan diupdate statusnya." },
+                { "key": "status", "value": "verified", "type": "text", "description": "Wajib. Status baru order. Nilai: pending | verified | shipped | completed | cancelled" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/order/update-status",
+              "host": ["{{base_url}}"],
+              "path": ["order", "update-status"]
+            },
+            "description": "**Mengupdate status order oleh Admin.**\n\n**Field Wajib:**\n- `id` — UUID order\n- `status` — Status baru (contoh: `pending`, `verified`, `shipped`, `completed`, `cancelled`)\n\n**Error yang mungkin terjadi:**\n- `400` — ID atau status kosong, atau order tidak ditemukan"
+          },
+          "response": [
+            {
+              "name": "200 - Status Order Berhasil Diupdate",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/order/update-status" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Order status updated successfully\"\n}"
+            },
+            {
+              "name": "400 - Order Tidak Ditemukan / Field Kosong",
+              "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/order/update-status" } },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Failed to update status or order not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Load Order Payment Proof Image",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/order/load-image/{{order_uuid}}",
+              "host": ["{{base_url}}"],
+              "path": ["order", "load-image", "{{order_uuid}}"]
+            },
+            "description": "**Mengambil file gambar bukti pembayaran untuk order tertentu.**\n\n**Path Parameter Wajib:** `:uuid` — UUID order\n\n**Response:** File gambar (binary)\n\n**Error yang mungkin terjadi:**\n- `404` — Order tidak ditemukan, bukti bayar tidak ada, atau file fisik tidak ada di server"
+          },
+          "response": [
+            {
+              "name": "200 - File Bukti Pembayaran (Binary)",
+              "originalRequest": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": { "raw": "{{base_url}}/order/load-image/{{order_uuid}}" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [{ "key": "Content-Type", "value": "image/jpeg" }],
+              "body": "[Binary image data]"
+            },
+            {
+              "name": "404 - Bukti Bayar Tidak Ditemukan",
+              "originalRequest": { "method": "GET", "header": [], "url": { "raw": "{{base_url}}/order/load-image/{{order_uuid}}" } },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Payment proof not found\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "description": "Base URL. Override dengan environment variable {{base_url}} saat menggunakan environment."
+    }
+  ]
+}

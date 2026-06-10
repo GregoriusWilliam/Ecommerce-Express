@@ -10,6 +10,13 @@ const sequelize = new Sequelize(
     port: process.env.DB_PORT,
     dialect: 'postgres',
     logging: false,
+    // Connection pooling — reuse koneksi, bukan bikin baru tiap request
+    pool: {
+      max: 10,         
+      min: 0,           // min 0 (tidak ada koneksi idle saat startup)
+      acquire: 30000,   // max 30 detik tunggu dapat koneksi
+      idle: 10000       // tutup koneksi yang idle lebih dari 10 detik
+    }
   }
 )
 

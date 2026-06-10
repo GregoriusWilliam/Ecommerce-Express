@@ -5,6 +5,18 @@ const { v4: uuidv4 } = require('uuid')
 const Category = require('./CategoryModel')
 const ProductImage = require('./ProductImageModel')
 
+// Helper: ubah teks user jadi format tsquery ("sepatu lari" → "sepatu & lari")
+const buildTsQuery = (text) => {
+  if (!text) return ''
+  // Escape karakter spesial tsquery, lalu gabung dengan &
+  return text
+    .replace(/[&|!():<>*'\\" ]/g, ' ')  // ganti karakter spesial jadi spasi
+    .trim()
+    .split(/\s+/)                       // split jadi array kata
+    .filter(w => w.length > 0)          // buang kosong
+    .join(' & ')                        // gabung dengan &
+}
+
 const Product = sequelize.define('Product', {
   product_id: {
     type: DataTypes.BIGINT,
@@ -44,6 +56,11 @@ const Product = sequelize.define('Product', {
     allowNull: false,
     defaultValue: false,
   },
+  product_attributes: {
+    type: DataTypes.JSONB,
+    allowNull: true,
+    defaultValue: null,
+  },
   deleted_at: {
     type: DataTypes.DATE,
     allowNull: true,
@@ -69,7 +86,7 @@ const tableAlias = {
   createdAt: 'created_at',
 }
 
-Product.insertData = async (title, description, categoryId, price, quantity, show) => {
+Product.insertData = async (title, description, categoryId, price, quantity, show, attributes = null) => {
   return await Product.create({
     product_category_id: categoryId,
     product_uuid: uuidv4(),
@@ -78,17 +95,24 @@ Product.insertData = async (title, description, categoryId, price, quantity, sho
     product_price: price,
     product_quantity: quantity,
     product_show: show,
+    product_attributes: attributes,
   })
 }
 
 Product.getAdminPaginationData = async (page, limit, sortBy = 'createdAt', sortDirection = 'ASC', search = '') => {
   const queryOptions = {
     where: {},
-    include: [{ model: Category, as: 'category', required: false }] 
+    include: [{ model: Category, as: 'category', required: false }]
   }
 
+  // Full-text search — pakai search_vector + GIN index (jauh lebih cepat dari LIKE)
   if (search) {
-    queryOptions.where.product_title = { [Op.iLike]: `%${search}%` } 
+    const tsQuery = buildTsQuery(search)
+    if (tsQuery) {
+      queryOptions.where[Op.and] = [
+        sequelize.literal(`search_vector @@ to_tsquery('english', '${tsQuery.replace(/'/g, "''")}')`)
+      ]
+    }
   }
 
   const sortColumn = tableAlias[sortBy] || 'created_at'
@@ -134,10 +158,11 @@ Product.convertDetailUpdateData = (data) => {
     price: parseFloat(data.product_price),
     quantity: parseInt(data.product_quantity, 10),
     show: Boolean(data.product_show),
+    attributes: data.product_attributes || {},
   }
 }
 
-Product.updateData = async (id, title, description, categoryId, price, quantity, show) => {
+Product.updateData = async (id, title, description, categoryId, price, quantity, show, attributes = null) => {
   return await Product.update({
     product_category_id: categoryId,
     product_title: title,
@@ -145,6 +170,7 @@ Product.updateData = async (id, title, description, categoryId, price, quantity,
     product_price: price,
     product_quantity: quantity,
     product_show: show,
+    product_attributes: attributes,
   }, {
     where: { product_id: id }
   })
@@ -177,8 +203,14 @@ Product.getCustomerPaginationData = async (page, limit, sortBy = 'createdAt', so
     include: [categoryInclude]
   }
 
+  // Full-text search — pakai search_vector + GIN index
   if (search) {
-    queryOptions.where.product_title = { [Op.iLike]: `%${search}%` }
+    const tsQuery = buildTsQuery(search)
+    if (tsQuery) {
+      queryOptions.where[Op.and] = [
+        sequelize.literal(`search_vector @@ to_tsquery('english', '${tsQuery.replace(/'/g, "''")}')`)
+      ]
+    }
   }
 
   const sortColumn = tableAlias[sortBy] || 'created_at'
@@ -225,6 +257,7 @@ Product.convertPurchaseData = (data) => {
     category: data.category ? data.category.product_category_name : '',
     price: parseFloat(data.product_price),
     quantity: parseInt(data.product_quantity, 10),
+    attributes: data.product_attributes || null,
   }
 }
 

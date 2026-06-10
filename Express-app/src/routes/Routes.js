@@ -1,15 +1,19 @@
 const express = require('express')
 const router = express.Router()
+const { aiChat } = require('../controllers/AI/ChatController');
+
 const multer = require('multer')
 const path = require('path')
 const { v4: uuidv4 } = require('uuid')
 const auth = require('../middlewares/authMiddleware')
 
+const { authLimiter, checkoutLimiter } = require('../middlewares/rateLimitMiddleware')
+
 const storage = multer.memoryStorage()
 const upload = multer({ storage: storage })
 
 
-const { login, register } = require('../controllers/Auth')
+const { login, register, checkEmail, verifyIdentity, resetForgotPassword, requestResetOTP, verifyResetOTP } = require('../controllers/Auth')
 const { getUsers, getUserByUuid, createUser, updateUser, deleteUser } = require('../controllers/User/UserController')
 
 const { 
@@ -58,19 +62,30 @@ const {
   deleteCart 
 } = require('../controllers/Transaction/CartController')
 
-const { processCheckout } = require('../controllers/Transaction/CheckoutController')
+const { processCheckout, paymentNotification } = require('../controllers/Transaction/CheckoutController')
 
-const { 
-  index: getOrderHistory, 
-  adminIndex: getAdminOrders, 
-  updateStatus: updateOrderStatus, 
-  loadImage: loadOrderPaymentImage 
+const {
+  index: getOrderHistory,
+  adminIndex: getAdminOrders,
+  updateStatus: updateOrderStatus,
+  loadImage: loadOrderPaymentImage,
+  deleteOrder: deleteOrderTransaction,
+  getProductRankings,
+  getMonthlyRevenueTrends,
+  getMonthlyAccumulation,
+  checkPaymentStatus
 } = require('../controllers/Transaction/OrderController')
 
 
+
 // --- Auth ---
-router.post('/register', upload.none(), register)
-router.post('/login', upload.none(), login)
+router.post('/register', authLimiter, upload.none(), register)
+router.post('/login', authLimiter, upload.none(), login)
+router.post('/forgot-password/check-email', authLimiter, upload.none(), checkEmail)
+router.post('/forgot-password/verify', authLimiter, upload.none(), verifyIdentity)
+router.post('/forgot-password/reset', authLimiter, upload.none(), resetForgotPassword)
+router.post('/auth/request-reset-otp',authLimiter, upload.none(), requestResetOTP)
+router.post('/auth/verify-reset-otp', authLimiter, upload.none(), verifyResetOTP)
 
 // --- User Group ---
 router.get('/user', auth, getUsers)
@@ -122,12 +137,24 @@ router.put('/profile/update', auth, profileUpdate)
 router.put('/profile/change-password', auth, changePassword)
 
 // --- Checkout Group ---
+router.post('/checkout/process', checkoutLimiter, auth, upload.any(), processCheckout)
 
-router.post('/checkout/process', auth, upload.any(), processCheckout)
+// --- Payment Webhook (PUBLIC — tanpa auth) ---
+router.post('/payment/notification', paymentNotification)
 // --- Order Group ---
 router.get('/order/history', auth, getOrderHistory)
 router.get('/order/load-image/:uuid', auth, loadOrderPaymentImage)
 router.post('/order/update-status', auth, upload.none(), updateOrderStatus)
 router.get('/order/admin', auth, getAdminOrders)
+router.delete('/order/delete/:uuid', auth, deleteOrderTransaction)
 
+// --- Order Analytics (Window Functions) ---
+router.get('/order/analytics/product-rankings', auth, getProductRankings)
+router.get('/order/analytics/monthly-revenue', auth, getMonthlyRevenueTrends)
+router.get('/order/analytics/monthly-accumulation', auth, getMonthlyAccumulation)
+
+// --- Check Payment Status (polling Midtrans) ---
+router.get('/order/check-payment/:order_uuid', auth, checkPaymentStatus)
+// --- AI Chatbot ---
+router.post('/ai/chat', auth, upload.none(), aiChat);
 module.exports = router

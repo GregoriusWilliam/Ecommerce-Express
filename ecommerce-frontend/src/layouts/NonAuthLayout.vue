@@ -15,7 +15,6 @@ const router = useRouter()
 
 console.log('NonAuthLayout loaded')
 const prefix = process.env.SESSION_PREFIX || 'session_'
-const role = localStorage.getItem(prefix + 'role')
 
 
 if (
@@ -25,14 +24,12 @@ if (
 ) {
   $q.notify({
     position: 'top',
-    type: 'negative', 
+    type: 'negative',
     message: 'You are already logged in'
   })
 
-  if (role === 'A') {
-    router.push({ name: 'Admin Page' }) 
-  } else {
-    router.push({ name: 'Customer Page' }) 
-  }
+  // Redirect to customer page regardless of role
+  // Admin panel is a separate project
+  router.push({ name: 'Customer Page' })
 }
 </script>

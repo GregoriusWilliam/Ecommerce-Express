@@ -33,6 +33,11 @@ const OrderDetail = sequelize.define('OrderDetail', {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: false,
   },
+  order_detail_attributes: {
+    type: DataTypes.JSONB,
+    allowNull: true,
+    defaultValue: null,
+  },
 }, {
   tableName: 'order_details',
   timestamps: true,

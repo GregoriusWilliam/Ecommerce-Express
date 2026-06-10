@@ -2,6 +2,7 @@ const { DataTypes } = require('sequelize')
 const sequelize = require('../../config/database')
 const { v4: uuidv4 } = require('uuid')
 const bcrypt = require('bcrypt')
+const Role = require('./RoleModel')
 
 const User = sequelize.define('User', {
   user_id: {
@@ -35,6 +36,14 @@ const User = sequelize.define('User', {
     type: DataTypes.STRING(20),
     allowNull: false,
   },
+  otp: {
+    type: DataTypes.STRING(10),
+    allowNull: true,
+  },
+  otp_expiry: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
   deleted_at: {
     type: DataTypes.DATE,
     allowNull: true,
@@ -59,9 +68,11 @@ User.beforeUpdate(async (user) => {
   }
 })
 
+User.belongsTo(Role, { foreignKey: 'role_id', as: 'Role' })
+
 // getData
 User.getData = async () => {
-  return await User.findAll()
+  return await User.findAll({ include: [{ model: Role, as: 'Role', attributes: ['role_code', 'role_title'] }] })
 }
 
 // convertData
@@ -71,6 +82,8 @@ User.convertData = (data) => {
     name: user.user_name,
     email: user.user_email,
     role_id: user.role_id,
+    role_code: user.Role?.role_code || null,
+    role_title: user.Role?.role_title || null,
     phone_number: user.user_phonenumber,
   }))
 }
@@ -158,6 +171,21 @@ User.updatePasswordData = async (user_id, user_password) => {
 // deleteData
 User.deleteData = async (user_id) => {
   return await User.destroy({ where: { user_id } })
+}
+
+// getDetailEmailPhoneData — verify identity for forgot password
+User.getDetailEmailPhoneData = async (email, phone) => {
+  const result = await User.findOne({ where: { user_email: email, user_phonenumber: phone } })
+  return result || null
+}
+
+// getMaskedPhoneByEmail — check email exists, return partial phone hint
+User.getMaskedPhoneByEmail = async (email) => {
+  const result = await User.findOne({ where: { user_email: email }, attributes: ['user_phonenumber'] })
+  if (!result) return null
+  const phone = result.user_phonenumber
+  const masked = phone.slice(0, 3) + '*'.repeat(Math.max(0, phone.length - 5)) + phone.slice(-2)
+  return masked
 }
 
 // getAll (exclude sensitive fields)

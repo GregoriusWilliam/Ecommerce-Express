@@ -1,145 +1,89 @@
 <template>
-  <q-page-container>
-    <q-page>
-      <div class="row q-px-lg">
-        
-        <div class="col-12 q-mb-md q-mt-md">
-          <q-carousel
-            v-model="slide"
-            transition-prev="scale"
-            transition-next="scale"
-            swipeable
-            animated
-            control-color="white"
-            navigation
-            padding
-            arrows
-            height="300px"
-            class="bg-primary text-white shadow-1 rounded-borders"
+  <q-page class="customer-page">
 
-          >
-            <q-carousel-slide name="1" img-src="/image/banner/banner1.png" />
-            <q-carousel-slide name="2" img-src="/image/banner/banner2.png" />
-            <q-carousel-slide name="3" img-src="/image/banner/banner3.png" />
-          </q-carousel>
+    <!-- Hero Section -->
+    <div class="hero-section">
+      <video class="hero-video" autoplay muted loop playsinline>
+        <source src="/video/hero.mp4" type="video/mp4" />
+      </video>
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <h1 class="hero-title">The Best Collection</h1>
+        <p class="hero-subtitle">
+          Premium quality products crafted<br />
+          for a more energetic you.
+        </p>
+        <div class="hero-buttons">
+          <q-btn unelevated rounded label="Shop now" class="hero-btn-solid" />
+          <q-btn outline rounded label="Explore the collection" class="hero-btn-outline" />
         </div>
+      </div>
+    </div>
 
-        <div class="col-12 q-mb-md q-mt-md">
-          <h5>Our Products</h5>
+    <!-- Category Grid -->
+    <div class="shop-section">
+      <div class="shop-label">Shop</div>
+      <div class="shop-grid">
+        <div class="shop-item" v-for="cat in shopCategories" :key="cat.label"
+          @click="$router.push({ name: 'Products Page', query: { category: cat.label } })">
+          <img :src="cat.image" :alt="cat.label" class="shop-img" />
+          <span class="shop-item-label">{{ cat.label }}</span>
         </div>
+      </div>
+    </div>
 
-        <div class="col-12 q-mb-md">
-          <div class="row justify-end q-gutter-sm">
-            <q-select
-              outlined
-              dense
-              v-model="selectedCategory"
-              :options="categoryOptions"
-              emit-value
-              map-options
-              label="Category"
-              clearable
-              style="min-width: 180px"
-              @update:model-value="searchData"
-            />
-            <form @submit.prevent="searchData">
-              <q-input
-                outlined
-                dense
-                v-model="filter"
-                placeholder="Search products..."
-                style="min-width: 250px"
-              >
-                <template v-slot:append>
-                  <q-icon name="search" class="cursor-pointer" @click="searchData" />
-                </template>
-              </q-input>
-            </form>
+    <!-- Newest Collection -->
+    <div class="newest-section">
+      <div class="newest-header">
+        <div class="newest-label">Our Newest Collection</div>
+      </div>
+
+      <div v-if="loadingNewest" class="text-center q-py-xl">
+        <q-spinner color="grey-7" size="2.5em" />
+      </div>
+
+      <div v-else class="newest-grid">
+        <div
+          v-for="product in newestProducts"
+          :key="product.id"
+          class="newest-item"
+          @click="$router.push({ name: 'purchase Page', params: { id: product.id } })"
+        >
+          <div class="newest-img-wrap">
+            <img :src="product.image || '/image/placeholder.png'" :alt="product.title" class="newest-img" />
+            <div class="newest-overlay">
+              <span class="newest-cta">View Product</span>
+            </div>
           </div>
-        </div>
-
-        <div class="col-12" v-if="loading">
-          <div class="text-center q-my-lg">
-            <q-spinner color="primary" size="3em" />
-          </div>
-        </div>
-
-        <div class="col-12" v-else>
-          <div class="row q-col-gutter-md">
-            <div class="col-12 col-sm-6 col-md-4 col-lg-3" v-for="product in data" :key="product.id">
-              
-              <q-card class="column full-height">
-                <q-img 
-                  :src="product.image" 
-                  style="height: 200px;"
-                  fit="cover"
-                />
-                
-                <q-card-section class="col">
-                  <div class="text-overline text-orange-9">{{ product.category }}</div>
-                  <div class="text-h6 q-my-xs ellipsis">{{ product.title }}</div>
-                  
-                  <div class="text-caption text-grey-8 ellipsis-2-lines q-mb-md">
-                    {{ product.description }}
-                  </div>
-                  
-                  <q-field
-                     borderless
-                    dense
-                    label="Price"
-                    stack-label
-                  >
-                    <template v-slot:control="{ id, floatingLabel }">
-                      <Money3Component
-                        :id="id" 
-                        class="q-field__input" 
-                        :model-value="product.price" 
-                        
-                        v-bind="money3Options" 
-                        v-show="floatingLabel"
-                        readonly
-                      />
-                    </template>
-                  </q-field>
-
-                  <div class="text-subtitle2 q-mt-sm text-grey-8">Stock: {{ product.quantity }}</div>
-                </q-card-section>
-
-                <q-card-actions class="q-mt-auto">
-                  <q-btn 
-                    outline 
-                    color="primary" 
-                    icon="shopping_cart" 
-                    label="Buy"  
-                     :to="{ name: 'purchase Page', params: { id: product.id }}" 
-                  />
-                </q-card-actions>
-              </q-card>
-
+          <div class="newest-info">
+            <div class="newest-category">{{ product.category }}</div>
+            <div class="newest-name ellipsis">{{ product.title }}</div>
+            <div class="newest-price">
+              <Money3Component
+                :model-value="product.price"
+                v-bind="money3Options"
+                readonly
+                class="newest-price-text"
+              />
             </div>
           </div>
         </div>
-
-        <!-- <div class="col-12 flex flex-center q-mt-xl q-mb-lg" v-if="pagination.rowsNumber > 0">
-          <q-pagination
-            v-model="pagination.page"
-            :max="Math.ceil(pagination.rowsNumber / pagination.rowsPerPage)"
-            :max-pages="5"
-            boundary-numbers
-            color="primary"
-            @update:model-value="ChangePage"
-          />
-        </div> -->
-
       </div>
-    </q-page>
-  </q-page-container>
+    </div>
+
+  </q-page>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import { api } from 'boot/axios'
-import { Money3Component } from "v-money3"
+import { Money3Component } from 'v-money3'
+
+const shopCategories = [
+  { label: 'Shoes', image: '/image/shoes.png' },
+  { label: 'Apparel', image: '/image/apparel.png' },
+  { label: 'Accessories', image: '/image/accessories.png' },
+]
 
 const money3Options = {
   prefix: 'Rp ',
@@ -149,123 +93,301 @@ const money3Options = {
   precision: 0,
   masked: false
 }
-const slide = ref('1')
 
-const filter = ref('')
-const loading = ref(false)
-const selectedCategory = ref(null)
-const categoryOptions = ref([])
-const pagination = ref({
-  sortBy: '',
-  descending: false,
-  page: 1,
-  rowsPerPage: 8,
-  rowsNumber: 10
-})
+const newestProducts = ref([])
+const loadingNewest = ref(false)
 
-const data = ref([])
+const loadProductImage = (item) => {
+  const imageParams = { page: 1, rowsPerPage: 1, sortBy: '', descending: false, filter: '' }
+  api.get('/product/image/' + item.id, { params: imageParams })
+    .then((imageResponse) => {
+      const imageList = imageResponse.data.data || imageResponse.data
+      if (imageList && imageList.length > 0) {
+        api.get(`/product/image/load-image/${imageList[0].id}`, { responseType: 'blob' })
+          .then((blobResponse) => {
+            item.image = URL.createObjectURL(blobResponse.data || blobResponse)
+          })
+          .catch(() => {})
+      }
+    })
+    .catch(() => {})
+}
 
-const getData = (props) => {
-  const { page, rowsPerPage, sortBy, descending } = props.pagination
-  const filterValue = props.filter
-  
-  loading.value = true
-  
-  const params = {
-    page,
-    rowsPerPage,
-    sortBy,
-    descending,
-    filter: filterValue,
-    category: selectedCategory.value || '',
-  }
-
-  api.get('/product/customer', { params }) 
+const getNewestProducts = () => {
+  loadingNewest.value = true
+  api.get('/product/customer', {
+    params: { page: 1, rowsPerPage: 8, sortBy: 'created_at', descending: true, filter: '', category: '' }
+  })
     .then((response) => {
-      data.value = response.data || []
-      
-      data.value.forEach((item) => {
-        
- 
-        const imageParams = {
-          page: 1,
-          rowsPerPage: 5,
-          sortBy: '',
-          descending: false,
-          filter: ''
-        }
-
-        api.get('/product/image/' + item.id, { params: imageParams })
-          .then((imageResponse) => {
-            const imageList = imageResponse.data.data || imageResponse.data;
-            
-            if (imageList && imageList.length > 0) {
-              const firstImageId = imageList[0].id;
-
-              api.get(`/product/image/load-image/${firstImageId}`, { responseType: 'blob' })
-                .then((blobResponse) => {
-                  const imageUrl = URL.createObjectURL(blobResponse.data || blobResponse);
-                  item.image = imageUrl; 
-                })
-                .catch((error) => {
-                  console.error('Error loading image:', error)
-                })
-            }
-          })
-          .catch((error) => {
-            console.error('No image:', error)
-          })
-      })
-      
-      pagination.value.rowsNumber = response.totalData
+      newestProducts.value = response.data || []
+      newestProducts.value.forEach(loadProductImage)
     })
     .catch((error) => {
-      console.error('Error fetching data:', error)
+      console.log(error)
     })
     .finally(() => {
-      pagination.value.page = page
-      pagination.value.rowsPerPage = rowsPerPage
-      pagination.value.sortBy = sortBy
-      pagination.value.descending = descending
-      loading.value = false
+      loadingNewest.value = false
     })
 }
 
-
-const getCategories = () => {
-  api.get('/product-category/select')
-    .then((response) => {
-      categoryOptions.value = response.data
-    })
-    .catch((error) => {
-      console.error('Error fetching categories:', error)
-    })
-}
-
-const searchData = () => {
-  pagination.value.page = 1
-  getData({
-    pagination: pagination.value,
-    filter: filter.value,
-  })
-}
-
-getCategories()
-getData({
-  pagination: pagination.value,
-  filter: filter.value,
-})
-
-// const ChangePage = (newPage) => {
-//   pagination.value.page = newPage
-//   getData({
-//     pagination: pagination.value,
-//     filter: filter.value
-//   })
-// }
-
-
-
-
-
+getNewestProducts()
 </script>
+
+<style scoped>
+/* ── Page Background ────────────────────────── */
+.customer-page {
+  background: #ffffff;
+  padding: 0 !important;
+}
+
+.hero-section {
+  position: relative;
+  height: 100vh;
+  min-height: 480px;
+  margin-top: -101px; /* tambah baris ini */
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: auto;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0.18) 55%,
+    transparent 100%
+  );
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  padding: 0 56px 72px;
+  color: #fff;
+  max-width: 520px;
+}
+
+.hero-title {
+  font-size: 2.6rem;
+  font-weight: 700;
+  margin: 0 0 10px;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+.hero-subtitle {
+  font-size: 1rem;
+  margin: 0 0 28px;
+  line-height: 1.55;
+  opacity: 0.92;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hero-btn-solid {
+  background: #fff !important;
+  color: #111 !important;
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: 0.2px;
+  padding: 0 28px;
+  height: 44px;
+}
+
+.hero-btn-outline {
+  border: 2px solid rgba(255, 255, 255, 0.85) !important;
+  color: #fff !important;
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: 0.2px;
+  padding: 0 28px;
+  height: 44px;
+  background: transparent !important;
+}
+
+/* ── Shop Section ───────────────────────────── */
+.shop-section {
+  padding: 64px 24px 0;
+}
+
+.shop-label {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #111;
+  padding: 0 0 14px 0;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.shop-item {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+}
+
+.shop-item:hover .shop-img {
+  transform: scale(1.03);
+}
+
+.shop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.shop-item-label {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
+/* ── Newest Collection ──────────────────────── */
+.newest-section {
+  padding: 72px 24px 80px;
+}
+
+.newest-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.newest-label {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #111;
+}
+
+.newest-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.newest-item {
+  cursor: pointer;
+}
+
+.newest-img-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  width: 100%;
+  height: 0;
+  padding-bottom: 133%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.newest-img {
+  position: absolute;
+  inset: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.newest-item:hover .newest-img {
+  transform: scale(1.04);
+}
+
+.newest-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 20px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.newest-item:hover .newest-overlay {
+  opacity: 1;
+}
+
+.newest-cta {
+  background: #fff;
+  color: #111;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 10px 24px;
+  border-radius: 40px;
+  text-transform: uppercase;
+}
+
+.newest-info {
+  padding: 12px 2px 0;
+}
+
+.newest-category {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #888;
+  margin-bottom: 4px;
+}
+
+.newest-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #111;
+  margin-bottom: 6px;
+}
+
+.newest-price-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #333;
+  border: none;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+}
+</style>
