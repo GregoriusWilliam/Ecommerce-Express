@@ -6,28 +6,6 @@ const routes = [
     children: [
       {
         path: '',
-        name: 'Non Auth Layout',
-        component: () => import('layouts/NonAuthLayout.vue'),
-        children: [
-          {
-            path: 'login',
-            name: 'Login Page',
-            component: () => import('pages/LoginPage.vue'),
-          },
-          {
-            path: 'register',
-            name: 'Register Page',
-            component: () => import('pages/RegisterPage.vue'),
-          },
-          {
-            path: 'forgot-password',
-            name: 'Forgot Password Page',
-            component: () => import('pages/ForgotPasswordPage.vue'),
-          },
-        ],
-      },
-      {
-        path: '/',
         component: () => import('layouts/CustomerLayout.vue'),
         children: [
           {
@@ -75,6 +53,28 @@ const routes = [
             name: 'Chat Page',
             component: () => import('pages/customer/ChatPage.vue'),
             meta: { requiresAuth: true, role: 'M' },
+          },
+        ],
+      },
+      {
+        path: '',
+        name: 'Non Auth Layout',
+        component: () => import('layouts/NonAuthLayout.vue'),
+        children: [
+          {
+            path: 'login',
+            name: 'Login Page',
+            component: () => import('pages/LoginPage.vue'),
+          },
+          {
+            path: 'register',
+            name: 'Register Page',
+            component: () => import('pages/RegisterPage.vue'),
+          },
+          {
+            path: 'forgot-password',
+            name: 'Forgot Password Page',
+            component: () => import('pages/ForgotPasswordPage.vue'),
           },
         ],
       },

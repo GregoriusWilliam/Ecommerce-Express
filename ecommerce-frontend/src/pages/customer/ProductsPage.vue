@@ -389,6 +389,19 @@ if (!$route.query.category) {
   gap: 40px 24px;
 }
 
+@media (max-width: 1023px) {
+  .products-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .products-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 12px;
+  }
+}
+
 .product-card {
   cursor: pointer;
   display: flex;

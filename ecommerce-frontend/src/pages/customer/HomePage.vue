@@ -181,6 +181,16 @@ getNewestProducts()
   max-width: 520px;
 }
 
+@media (max-width: 599px) {
+  .hero-content {
+    padding: 0 24px 40px;
+    max-width: 100%;
+  }
+  .hero-title {
+    font-size: 1.8rem;
+  }
+}
+
 .hero-title {
   font-size: 2.6rem;
   font-weight: 700;
@@ -300,6 +310,19 @@ getNewestProducts()
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+@media (max-width: 1023px) {
+  .newest-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .newest-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
 }
 
 .newest-item {
