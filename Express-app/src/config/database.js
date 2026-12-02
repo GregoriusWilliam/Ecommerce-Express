@@ -1,4 +1,5 @@
 const { Sequelize } = require('sequelize')
+const pg = require('pg')
 require('dotenv').config()
 
 const sequelize = new Sequelize(
@@ -9,6 +10,7 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
     dialect: 'postgres',
+    dialectModule: pg,
     logging: false,
     // Supabase/managed Postgres mewajibkan SSL di produksi
     ...(process.env.NODE_ENV === 'production' && {
