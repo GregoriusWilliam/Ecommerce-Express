@@ -44,6 +44,9 @@ app.use(cors({
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
+// Health check — dipakai Render untuk cek service hidup
+app.get('/health', (req, res) => res.json({ status: 'ok' }))
+
 // Langsung panggil routes utama kamu
 app.use('/', routes)
 
