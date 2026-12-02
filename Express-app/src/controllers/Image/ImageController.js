@@ -1,10 +1,10 @@
 const path = require('path')
-const fs = require('fs')
 const { v4: uuidv4 } = require('uuid')
 const Product = require('../../models/Product/ProductModel')
 const ProductImage = require('../../models/Product/ProductImageModel')
+const storage = require('../../utils/storage')
 
-const uploadDir = path.join(__dirname, '../../../uploads/product/')
+const STORAGE_MARKER = 'supabase'
 
 const getImages = async (req, res) => {
   try {
@@ -54,24 +54,19 @@ const insertImage = async (req, res) => {
       return res.status(400).json({ messages: { image: 'Image is required' } })
     }
 
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true })
-    }
-
     let maxOrder = await ProductImage.getMaxOrderData(product.product_id)
 
     for (const file of files) {
       const ext = path.extname(file.originalname).slice(1)
       const newFileName = `${uuidv4()}.${ext}`
-      const filePath = path.join(uploadDir, newFileName)
 
-      fs.writeFileSync(filePath, file.buffer)
+      await storage.upload(newFileName, file.buffer, ext)
       uploadedFiles.push({ fileName: newFileName, fileExtension: ext })
 
       await ProductImage.create({
         product_image_uuid: uuidv4(),
         product_id: product.product_id,
-        product_image_path: uploadDir,
+        product_image_path: STORAGE_MARKER,
         product_image_filename: newFileName,
         product_image_extension: ext,
         product_image_order: ++maxOrder,
@@ -81,10 +76,9 @@ const insertImage = async (req, res) => {
 
     return res.status(201).json({ message: 'Product images inserted successfully' })
   } catch (error) {
-    uploadedFiles.forEach(file => {
-      const filePath = path.join(uploadDir, file.fileName)
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath)
-    })
+    for (const file of uploadedFiles) {
+      await storage.remove(file.fileName)
+    }
     return res.status(500).json({ message: error.message })
   }
 }
@@ -98,10 +92,6 @@ const updateImage = async (req, res) => {
     const { show } = req.body
     const file = req.file
 
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true })
-    }
-
     let updateData = {
       product_image_show: show === 'true' || show === true,
     }
@@ -109,10 +99,9 @@ const updateImage = async (req, res) => {
     if (file) {
       const ext = path.extname(file.originalname).slice(1)
       newFileName = `${uuidv4()}.${ext}`
-      const filePath = path.join(uploadDir, newFileName)
-      fs.writeFileSync(filePath, file.buffer)
+      await storage.upload(newFileName, file.buffer, ext)
 
-      updateData.product_image_path = uploadDir
+      updateData.product_image_path = STORAGE_MARKER
       updateData.product_image_filename = newFileName
       updateData.product_image_extension = ext
     }
@@ -120,15 +109,13 @@ const updateImage = async (req, res) => {
     await ProductImage.updateByUuid(req.params.uuid, updateData)
 
     if (file) {
-      const oldFilePath = path.join(uploadDir, image.product_image_filename)
-      if (fs.existsSync(oldFilePath)) fs.unlinkSync(oldFilePath)
+      await storage.remove(image.product_image_filename)
     }
 
     return res.status(200).json({ message: 'Product updated successfully' })
   } catch (error) {
     if (newFileName) {
-      const filePath = path.join(uploadDir, newFileName)
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath)
+      await storage.remove(newFileName)
     }
     return res.status(500).json({ message: error.message })
   }
@@ -141,8 +128,7 @@ const deleteImage = async (req, res) => {
 
     await ProductImage.deleteByUuid(req.params.uuid)
 
-    const filePath = path.join(uploadDir, image.product_image_filename)
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath)
+    await storage.remove(image.product_image_filename)
 
     return res.status(200).json({ message: 'Product deleted successfully' })
   } catch (error) {
@@ -183,6 +169,11 @@ const loadImage = async (req, res) => {
     const image = await ProductImage.getByUuid(req.params.uuid)
     if (!image) return res.status(404).json({ message: 'Image not found' })
 
+    if (image.product_image_path === STORAGE_MARKER) {
+      return res.redirect(storage.publicUrl(image.product_image_filename))
+    }
+
+    const fs = require('fs')
     const filePath = path.join(image.product_image_path, image.product_image_filename)
     if (!fs.existsSync(filePath)) return res.status(404).json({ message: 'Image not found' })
 

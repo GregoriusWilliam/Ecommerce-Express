@@ -1,12 +1,12 @@
 const path = require('path')
-const fs = require('fs')
 const { v4: uuidv4 } = require('uuid')
 const sequelize = require('../../config/database')
 const Product = require('../../models/Product/ProductModel')
 const Category = require('../../models/Product/CategoryModel')
 const ProductImage = require('../../models/Product/ProductImageModel')
+const storage = require('../../utils/storage')
 
-const uploadDir = path.join(__dirname, '../../../uploads/product/')
+const STORAGE_MARKER = 'supabase'
 
 const getProducts = async (req, res) => {
   try {
@@ -96,16 +96,11 @@ const insertProduct = async (req, res) => {
       return res.status(400).json({ messages: errors })
     }
 
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true })
-    }
-
     for (const file of files) {
       const ext = path.extname(file.originalname).slice(1)
       const newFileName = `${uuidv4()}.${ext}`
-      const filePath = path.join(uploadDir, newFileName)
 
-      fs.writeFileSync(filePath, file.buffer)
+      await storage.upload(newFileName, file.buffer, ext)
       uploadedFiles.push({ fileName: newFileName, fileExtension: ext })
     }
 
@@ -129,7 +124,7 @@ const insertProduct = async (req, res) => {
         return {
           product_id: newProduct.product_id,
           product_image_uuid: uuidv4(),
-          product_image_path: uploadDir,
+          product_image_path: STORAGE_MARKER,
           product_image_filename: file.fileName,
           product_image_extension: file.fileExtension,
           product_image_order: maxOrder,
@@ -145,10 +140,9 @@ const insertProduct = async (req, res) => {
     return res.status(201).json({ message: 'Product inserted successfully' })
 
   } catch (error) {
-    uploadedFiles.forEach(file => {
-      const filePath = path.join(uploadDir, file.fileName)
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath)
-    })
+    for (const file of uploadedFiles) {
+      await storage.remove(file.fileName)
+    }
 
     return res.status(500).json({ message: error.message || 'An error occurred while processing the product' })
   }
