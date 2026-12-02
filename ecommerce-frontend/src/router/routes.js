@@ -10,12 +10,12 @@ const routes = [
         component: () => import('layouts/NonAuthLayout.vue'),
         children: [
           {
-            path: '',
+            path: 'login',
             name: 'Login Page',
             component: () => import('pages/LoginPage.vue'),
           },
           {
-            path: '',
+            path: 'register',
             name: 'Register Page',
             component: () => import('pages/RegisterPage.vue'),
           },

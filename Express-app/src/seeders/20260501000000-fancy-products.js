@@ -18,7 +18,7 @@ const products = [
     price: 1899000,
     quantity: 40,
     attributes: { Size: ['40', '41', '42', '43', '44'], Color: ['Black', 'White', 'Volt'] },
-    image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=500&q=80',
   },
   {
     cat: 'Footwear',
@@ -27,7 +27,7 @@ const products = [
     price: 2750000,
     quantity: 25,
     attributes: { Size: ['40', '41', '42', '43'], Color: ['Tan', 'Dark Brown'] },
-    image: 'https://images.unsplash.com/photo-1608256246200-53e635b5b65f?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1608256246200-53e635b5b65f?auto=format&fit=crop&w=500&q=80',
   },
   {
     cat: 'Apparel',
@@ -36,7 +36,7 @@ const products = [
     price: 1450000,
     quantity: 30,
     attributes: { Size: ['S', 'M', 'L', 'XL'], Color: ['Charcoal', 'Olive', 'Camel'] },
-    image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=500&q=80',
   },
   {
     cat: 'Apparel',
@@ -45,7 +45,7 @@ const products = [
     price: 1680000,
     quantity: 35,
     attributes: { Size: ['S', 'M', 'L', 'XL'], Color: ['Indigo', 'Washed Blue'] },
-    image: 'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?auto=format&fit=crop&w=500&q=80',
   },
   {
     cat: 'Accessories',
@@ -54,7 +54,7 @@ const products = [
     price: 620000,
     quantity: 60,
     attributes: { Color: ['Black', 'Cognac'] },
-    image: 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=500&q=80',
   },
   {
     cat: 'Accessories',
@@ -63,7 +63,7 @@ const products = [
     price: 1320000,
     quantity: 20,
     attributes: { Color: ['Khaki', 'Navy'] },
-    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=500&q=80',
   },
   {
     cat: 'Watches',
@@ -72,7 +72,7 @@ const products = [
     price: 3950000,
     quantity: 15,
     attributes: { Strap: ['Leather', 'Steel Mesh'], Color: ['Silver', 'Gold'] },
-    image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=500&q=80',
   },
   {
     cat: 'Watches',
@@ -81,7 +81,7 @@ const products = [
     price: 2480000,
     quantity: 22,
     attributes: { Strap: ['Nylon', 'Leather'], Color: ['Black', 'Green'] },
-    image: 'https://images.unsplash.com/photo-1533139502658-0198f920d8e8?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1533139502658-0198f920d8e8?auto=format&fit=crop&w=500&q=80',
   },
 ]
 
