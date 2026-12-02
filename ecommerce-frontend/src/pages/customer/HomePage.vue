@@ -324,7 +324,7 @@ getNewestProducts()
   inset: 12px;
   width: calc(100% - 24px);
   height: calc(100% - 24px);
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
   display: block;
   transition: transform 0.4s ease;
