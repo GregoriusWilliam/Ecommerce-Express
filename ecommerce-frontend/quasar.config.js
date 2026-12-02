@@ -39,7 +39,7 @@ export default defineConfig((ctx) => {
         node: 'node20',
       },
       env: {
-        API: process.env.API || (ctx.dev ? 'http://localhost:3000' : 'https://api.example.com'),
+        API: process.env.API || (ctx.dev ? 'http://localhost:3000' : ''),
         SESSION_PREFIX: process.env.SESSION_PREFIX || 'project-training_',
       },
 

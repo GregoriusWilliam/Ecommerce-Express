@@ -10,6 +10,12 @@ const sequelize = new Sequelize(
     port: process.env.DB_PORT,
     dialect: 'postgres',
     logging: false,
+    // Supabase/managed Postgres mewajibkan SSL di produksi
+    ...(process.env.NODE_ENV === 'production' && {
+      dialectOptions: {
+        ssl: { require: true, rejectUnauthorized: false }
+      }
+    }),
     // Connection pooling — reuse koneksi, bukan bikin baru tiap request
     pool: {
       max: 10,         

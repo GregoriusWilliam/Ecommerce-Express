@@ -4,3 +4,8 @@ node_modules/
 
 uploads/
 public/uploads/
+
+# Google service-account / OAuth credentials — jangan pernah commit
+src/config/credentials.json
+src/config/oauth-credentials.json
+src/config/token.json
