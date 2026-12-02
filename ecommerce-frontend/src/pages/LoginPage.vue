@@ -96,15 +96,11 @@ const submitData = () => {
         message: 'Login successful',
       })
       
-     const prefix = process.env.SESSION_PREFIX || 'session_'
+     const prefix = process.env.SESSION_PREFIX
       localStorage.setItem(prefix + 'token', response.token)
-      const userRole = response.data.role_code || 'M' 
+      const userRole = response.data.role_code || 'M'
       localStorage.setItem(prefix + 'role', userRole)
-      if (userRole === 'A') {
-        router.push({ name: 'Admin Page' }) 
-      } else {
-        router.push({ name: 'Customer Page' }) 
-      }
+      router.push({ name: 'Customer Page' })
     })
     
     .catch((error) => {

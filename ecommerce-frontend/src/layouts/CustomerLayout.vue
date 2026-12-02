@@ -85,15 +85,6 @@ const isHomePage = computed(() => route.name === 'Customer Page')
 
 const prefix = process.env.SESSION_PREFIX || 'session_'
 
-if (
-  typeof localStorage.getItem(prefix + 'token') === 'undefined' ||
-  localStorage.getItem(prefix + 'token') === null ||
-  localStorage.getItem(prefix + 'token') === ''
-) {
-  $q.notify({ position: 'top', type: 'negative', message: 'Please login to continue' })
-  router.push({ name: 'Login Page' })
-}
-
 const logout = () => {
   $q.dialog({
     title: 'Logout',
