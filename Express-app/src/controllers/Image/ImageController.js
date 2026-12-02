@@ -173,6 +173,10 @@ const loadImage = async (req, res) => {
       return res.redirect(storage.publicUrl(image.product_image_filename))
     }
 
+    if (/^https?:\/\//.test(image.product_image_filename)) {
+      return res.redirect(image.product_image_filename)
+    }
+
     const fs = require('fs')
     const filePath = path.join(image.product_image_path, image.product_image_filename)
     if (!fs.existsSync(filePath)) return res.status(404).json({ message: 'Image not found' })
