@@ -97,7 +97,7 @@ router.delete('/user/delete/:uuid', auth, deleteUser)
 // --- Product Category Group ---
 router.get('/product-category', auth, getCategories)
 router.get('/product-category/sortable-data', auth, categorySortableData)
-router.get('/product-category/select', auth, selectData)
+router.get('/product-category/select', selectData)
 router.get('/product-category/detail-update/:uuid', auth, categoryDetailUpdate)
 router.post('/product-category/insert', auth,upload.none(), insertCategory)
 router.put('/product-category/update/:uuid', auth, updateCategory)
@@ -106,9 +106,9 @@ router.put('/product-category/update-sortable', auth, categoryUpdateSortable)
 
 // --- Product Group ---
 router.get('/product', auth, getProducts)
-router.get('/product/customer', auth, productCustomerIndex)
+router.get('/product/customer', productCustomerIndex)
 router.get('/product/detail-update/:uuid', auth, productDetailUpdate)
-router.get('/product/purchase-detail/:uuid', auth, purchaseDetail)
+router.get('/product/purchase-detail/:uuid', purchaseDetail)
 router.post('/product/insert', auth, upload.any(), insertProduct)
 router.put('/product/update/:uuid', auth, upload.any(), updateProduct)
 router.delete('/product/delete/:uuid', auth, deleteProduct)
@@ -116,14 +116,14 @@ router.delete('/product/delete/:uuid', auth, deleteProduct)
 // --- Product Image Group---
 router.get('/product/image/load-image/:uuid', loadImage) 
 
-router.get('/product/image/customer/:uuid', auth, imageCustomerIndex)
+router.get('/product/image/customer/:uuid', imageCustomerIndex)
 router.get('/product/image/sortable-data/:uuid', auth, imageSortableData)
 router.get('/product/image/detail-update/:uuid', auth, imageDetailUpdate)
 router.post('/product/image/insert/:uuid', auth, upload.array('image[]'), insertImage)
 router.post('/product/image/update/:uuid', auth, upload.single('image'), updateImage)
 router.delete('/product/image/delete/:uuid', auth, deleteImage)
 router.put('/product/image/update-sortable', auth, imageUpdateSortable)
-router.get('/product/image/:uuid', auth, getImages)
+router.get('/product/image/:uuid', getImages)
 
 // --- Cart Group ---
 router.get('/cart', auth, getCart)
